@@ -41,7 +41,8 @@ import {
   BAR_H,
   type BarForm,
   type BarValueItem,
-  DIAG_STRIP_GAP,
+  RAIL_GAP,
+  RAIL_INSET,
   STATUS_GAP,
   STATUS_PAD_X,
   BAR_ICON_PAD,
@@ -85,16 +86,8 @@ const GROUP_STYLE = {
   flex: "none",
 } as const;
 
-/** What the band reports to the view (`onPlace`): its own height, which the
- tree's frame gives up, and the open message strip's height plus its gap,
- which the zoom rail climbs over (0 while it is shut). */
-export interface BandPlace {
-  band: number;
-  strip: number;
-}
-
 export function StatusBar({
-  onPlace,
+  railW,
   leftPad,
   upToEnabled,
   reading,
@@ -141,8 +134,8 @@ export function StatusBar({
   caps,
   fontFamily,
 }: {
-  /** The band's height and the open message strip's (see `fit`). */
-  onPlace: (p: BandPlace) => void;
+  /** The rail's drawn width: the open message strip ends before it. */
+  railW: number;
   /** The band's left padding: the first icon's ink stands on the left edge
    the theorem line and the tree share. */
   leftPad: number;
@@ -434,15 +427,12 @@ export function StatusBar({
   const [named, setNamed] = useState(99);
   // Reached through a ref so `fit` (a stable callback) need not re-create
   // on every render of the parent; written in an effect, never in render.
-  const onPlaceRef = useRef(onPlace);
   const leftPadRef = useRef(leftPad);
   useLayoutEffect(() => {
-    onPlaceRef.current = onPlace;
     leftPadRef.current = leftPad;
   });
   const cardRef = useRef<HTMLDivElement | null>(null);
   const ghostRef = useRef<HTMLDivElement | null>(null);
-  const stripRef = useRef<HTMLDivElement | null>(null);
   const [diagCompact, setDiagCompact] = useState(false);
   // Only what can be acted on (owner, 2026-12-22: "I can't even recall what 4
   // steps refers to"): nothing open and nothing hidden is no readout, and the
@@ -569,15 +559,6 @@ export function StatusBar({
     const fits = (sw: number) =>
       sw > 0 && fitsWith(got, dw, sw, gotNamed);
     setStatusForm(fits(statusW) ? 2 : fits(statusShortW) ? 1 : 0);
-    /* What the view needs: the band's height (the frame gives it up) and the
-    open message strip's, which floats above the band across the frame and
-    which the rail climbs over. Its height is read off its drawn box: it wraps
-    with the frame, and `fit` runs on every render and every resize. */
-    const stripH = stripRef.current?.offsetHeight ?? 0;
-    onPlaceRef.current({
-      band: BAR_H,
-      strip: stripH > 0 ? stripH + DIAG_STRIP_GAP : 0,
-    });
   }, []);
 
   // After EVERY render, because a setting's own label changes width…
@@ -856,7 +837,7 @@ export function StatusBar({
       {diag?.open && (
         <DiagStrip
           {...diag}
-          stripRef={stripRef}
+          right={RAIL_INSET + railW + RAIL_GAP}
           left={leftPad + BAR_ICON_PAD + 1}
         />
       )}

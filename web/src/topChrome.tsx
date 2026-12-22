@@ -1,7 +1,7 @@
 // The floating chrome over the tree: the hop chip and link marks, the mark tabs (with the ⌥-held
 // store that turns a temporary tab into an ×), the top-centre toast, and the zoom rail.
 import { ICON } from "./icons";
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import {
   getCodeFontFamily,
   BADGE_FONT_PX,
@@ -40,6 +40,7 @@ import {
   RAIL_GROUP_PAD,
   RAIL_INSET,
   RAIL_GAP,
+  BAR_H,
   HOST_BUTTON_HIDE_CSS,
 } from "./barMetrics";
 
@@ -611,7 +612,13 @@ PROMINENT — VS Code's warning item, icon + "Restart File", growing LEFT from
 the rail's right edge — the one state in which nothing else will help. The
 host's own button stays hidden while this one is drawn: it is
 `position: fixed` in the same corner and would cover the band's right end. */
-function RestartGroup({ restart }: { restart: RestartInfo }) {
+function RestartGroup({
+  restart,
+  iconOnly,
+}: {
+  restart: RestartInfo;
+  iconOnly: boolean;
+}) {
   useHostButtonHidden(true);
   const icon = (
     <span
@@ -625,7 +632,7 @@ function RestartGroup({ restart }: { restart: RestartInfo }) {
     <RailGroup>
       <RailButton
         glyph={
-          restart.outdated ? (
+          restart.outdated && !iconOnly ? (
             <span
               style={{
                 display: "inline-flex",
@@ -652,8 +659,7 @@ function RestartGroup({ restart }: { restart: RestartInfo }) {
         style={
           restart.outdated
             ? {
-                width: "auto",
-                padding: "0 6px",
+                ...(iconOnly ? null : { width: "auto", padding: "0 6px" }),
                 background: STATUSBAR_WARN_BG,
                 color: STATUSBAR_WARN_FG,
               }
@@ -666,7 +672,8 @@ function RestartGroup({ restart }: { restart: RestartInfo }) {
 }
 
 export function ZoomRail({
-  bottom,
+  onWidth,
+  iconOnly,
   onZoomIn,
   onZoomOut,
   onExpandAll,
@@ -676,24 +683,30 @@ export function ZoomRail({
 }: {
   /** Restart File, where the host can restart (the widget); absent, none. */
   restart?: RestartInfo;
-  /** The px below the rail that belong to the band and an open message
-   strip (`StatusBar.onPlace`): the rail stands `RAIL_GAP` above them. */
-  bottom: number;
+  /** Told the rail's drawn width, so the message strip can end before it. */
+  onWidth: (w: number) => void;
+  /** Restart File without its words, its warning colours kept. */
+  iconOnly: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onExpandAll: () => void;
   onCollapseAll: () => void;
   onFit: () => void;
 }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (ref.current) onWidth(ref.current.offsetWidth);
+  });
   return (
     <div
+      ref={ref}
       // THE BOTTOM-RIGHT CORNER, beside the canvas these verbs act on, ABOVE
-      // the status band (2026-10-04) — never over it — and over an open
-      // message strip, which floats above the band across the frame.
+      // the status band (2026-10-04) — never over it. It never moves: an
+      // open message strip ends before it (2026-12-22).
       style={{
         position: "absolute",
         right: RAIL_INSET,
-        bottom: bottom + RAIL_GAP,
+        bottom: BAR_H + RAIL_GAP,
         zIndex: Z.chrome,
         display: "flex",
         flexDirection: "column",
@@ -734,7 +747,7 @@ export function ZoomRail({
           onClick={onExpandAll}
         />
       </RailGroup>
-      {restart && <RestartGroup restart={restart} />}
+      {restart && <RestartGroup restart={restart} iconOnly={iconOnly} />}
     </div>
   );
 }

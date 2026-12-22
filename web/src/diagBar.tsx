@@ -18,7 +18,7 @@ import {
   CHROME_TEXT_SM,
 } from "./theme";
 import { CodeText } from "./codeSpans";
-import { BARE_BTN, DIAG_STRIP_GAP, PILL_BTN, STATUS_PAD_X } from "./barMetrics";
+import { BARE_BTN, DIAG_STRIP_GAP, PILL_BTN } from "./barMetrics";
 import { BarButton } from "./barChrome";
 import { Codicon } from "./codiconView";
 import { DIAG_ICON, type Severity } from "./diagInk";
@@ -139,14 +139,14 @@ const MESSAGE_CLAMP = {
 } as const;
 
 /** THE MESSAGE STRIP (2026-09-24) — a secondary bar floating directly ABOVE
- the status strip, from the tree's left edge to the rail's right one (it is
+ the status strip, from the tree's left edge to just before the rail (it is
  the band's child, so the band places it too).
  Tinted by the severity of the message it shows — a wash of that ink over the
  chrome and a left edge in it (`DIAG_WASH`/`DIAG_EDGE`) — which is what says
  "transient notice" rather than "setting". It WRAPS, up to three lines, and
  the tip carries the whole message where even that is not enough; nothing is
  cut to a stub in the row. Paint only: it reserves nothing in the tree and
- moves nothing (the rail's climb is `fit`'s report, not a layout). Clicking
+ moves nothing (the rail beside it included). Clicking
  the message does what the old pager's click did — the problem on its node
  and in the source; `n/N` with next and previous pages every problem; `×` closes it (a
  dismissal of the current error set, see the view's derivation). */
@@ -158,28 +158,28 @@ export function DiagStrip({
   onStep,
   onGo,
   onClose,
-  stripRef,
   left,
+  right,
 }: DiagBarProps & {
   /** Where the tree's boxes and the band's first icon start. */
   left: number;
-  stripRef: React.Ref<HTMLDivElement>;
+  /** Clear of the rail's column. */
+  right: number;
 }) {
   const tip = useTip();
   const sev = diag.severity;
   return (
     <div
-      ref={stripRef}
       data-ptw-diagstrip=""
       role="status"
       onClick={(e) => e.stopPropagation()}
       style={{
         position: "absolute",
         // Floating above the docked band (2026-10-04): its left edge on the
-        // tree's own, its right edge on the rail's, whose column the `×`
-        // stands under (2026-12-22); the rail climbs over it.
+        // tree's own, its right edge short of the rail's column, so opening
+        // and closing it moves nothing (2026-12-22).
         left,
-        right: STATUS_PAD_X,
+        right,
         bottom: "100%",
         marginBottom: DIAG_STRIP_GAP,
         boxSizing: "border-box",

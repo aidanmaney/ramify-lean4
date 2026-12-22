@@ -101,13 +101,20 @@ element, no second row. */
 export const HOST_BUTTON_HIDE_CSS = ".restart-file-button{display:none !important}";
 
 /** The zoom rail's corner: `RAIL_INSET` from the frame's right edge, and
- `RAIL_GAP` above the band (or above an open message strip). */
+ `RAIL_GAP` above the band. */
 export const RAIL_INSET = 4;
 
 export const RAIL_GAP = 8;
 
+/** The rail's width: a 22px button, its group's padding and border. */
+export const RAIL_W = 26;
+
+/** Below this frame width Restart File drops its words while a message is
+ open, so the message keeps room beside it. */
+export const RAIL_WORDS_MIN = 420;
+
 /** The gap between the band's top and the message strip's bottom: the
- rail's `RAIL_GAP`, so an open strip has the same air above and below. */
+ rail's `RAIL_GAP`, so the strip and the rail stand on one line. */
 export const DIAG_STRIP_GAP = RAIL_GAP;
 
 // The band's one row, its top border included. VS Code's status bar is 22;
@@ -118,7 +125,7 @@ export const BAR_H = 27;
 // The gap between two items' fills.
 export const STATUS_GAP = 8;
 
-/** The message strip's right inset, and the band's right end: `?` then sits
+/** The band's right end: `?` then sits
  under the rail's column, its fill ending where the rail's box does. */
 export const STATUS_PAD_X = 4;
 

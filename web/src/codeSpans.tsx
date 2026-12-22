@@ -20,7 +20,15 @@ export function CodeText({
     ) : (
       <code
         key={i}
-        style={{ fontFamily: fam, fontSize: "0.94em", textTransform: "none" }}
+        // The infoview gives `code` a chip of its own: none here (ticks.ts).
+        style={{
+          fontFamily: fam,
+          fontSize: "0.94em",
+          textTransform: "none",
+          background: "none",
+          padding: 0,
+          color: "inherit",
+        }}
       >
         {r}
       </code>

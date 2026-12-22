@@ -133,7 +133,7 @@ import {
   BAR_ICON_PAD,
   CORNER_HIT_H,
   STATUS_NAME_MAX,
-} from "./barMetrics";
+  RAIL_W, RAIL_WORDS_MIN } from "./barMetrics";
 import { Codicon } from "./codiconView";
 import { type CodiconName } from "./codicon";
 import { PillPlace } from "./selectionPill";
@@ -143,7 +143,7 @@ import { WIP_FILL, WipPattern } from "./wipStripes";
 import { ringPath } from "./ringPath";
 import { diagGlyphOf, diagWordOf } from "./diagInk";
 import { TopCentre, TourTab, ZoomRail } from "./topChrome";
-import { type BandPlace, StatusBar } from "./statusBar";
+import { StatusBar } from "./statusBar";
 import { CHIP_GAP, CHIP_H, CHIP_W_ADD, FRONTIER_FONT_PX, FRONTIER_H, chipWidth } from "./chipMetrics";
 import { FrontierChip, GalleryPager, NextStepSlot, PickerRow } from "./pickChips";
 import { BAR_GAP, BAR_OVERLAP } from "./hoverBarMetrics";
@@ -3615,15 +3615,10 @@ export default function ProofTreeView({
   };
 
   const [viewport, setViewport] = useState({ w: 0, h: 0 });
-  // THE STATUS BAND's report (`StatusBar.onPlace`): its height, which the
-  // tree's frame gives up (nothing paints under the band), and an open
-  // message strip's height plus gap, which the zoom rail climbs over. Starts
-  // at one plain row; `fit` answers in a layout effect, before paint.
-  const [band, setBand] = useState<BandPlace>({ band: BAR_H, strip: 0 });
-  const setBandIfChanged = (v: BandPlace) =>
-    setBand((prev) =>
-      prev.band === v.band && prev.strip === v.strip ? prev : v,
-    );
+  // The rail's drawn width, which an open message strip stops short of, so
+  // the rail never moves for it (2026-12-22). It changes only with Restart
+  // File's worded form.
+  const [railW, setRailW] = useState(RAIL_W);
 
   // The one left edge: the signature header's text and the resting trunk.
   const restLeft = Math.max(COMPACT_LEFT, leftInset);
@@ -3821,7 +3816,7 @@ export default function ProofTreeView({
   const exitPath = () => setPathId(null);
 
   // The status band is DOCKED (2026-10-04): the scroll frame ends above it
-  // (`band.band`), so the tree never flows under it — the floating strip it
+  // (`BAR_H`), so the tree never flows under it — the floating strip it
   // replaced was the owner's "the tree flows under it". `PAD_Y` is still a
   // full viewport of padding below the content, so anything can be scrolled
   // clear of the rail.
@@ -4686,12 +4681,12 @@ export default function ProofTreeView({
 
   const svgW = extent.width + MARGIN.left + MARGIN.right + 2 * PAD_X;
   // The padding BELOW the content is a full viewport, so the last node scrolls
-  // clear of the rail and an open message strip at any usual zoom (the band
+  // clear of the rail (and a message strip beside it) at any usual zoom (the band
   // is outside the frame, so it needs none). Zoomed far out that viewport
-  // shrinks (it is scaled by `zoom`), so it is floored at the rail's and the
-  // strip's screen height. Only the area below the content grows — never a
+  // shrinks (it is scaled by `zoom`), so it is floored at the rail's
+  // screen height. Only the area below the content grows — never a
   // shift of anything drawn, and never a change of `scrollTop`.
-  const padBottom = Math.max(PAD_Y, Math.ceil((RAIL_CLEAR + (restart ? RAIL_RESTART_CLEAR : 0) + band.strip) / zoom));
+  const padBottom = Math.max(PAD_Y, Math.ceil((RAIL_CLEAR + (restart ? RAIL_RESTART_CLEAR : 0)) / zoom));
   const svgH = extent.height + MARGIN.top + MARGIN.bottom + PAD_Y + padBottom;
 
   type SelVerb = { doc: SelVerbDocKey } & (
@@ -6035,7 +6030,9 @@ export default function ProofTreeView({
       />
 
       <ZoomRail
-        bottom={band.band + band.strip}
+        onWidth={setRailW}
+        // A narrow panel cannot hold Restart File's words beside a message.
+        iconOnly={diagStripOpen && viewport.w * zoom < RAIL_WORDS_MIN}
         onZoomIn={() => zoomBy(1.25)}
         onZoomOut={() => zoomBy(1 / 1.25)}
         onExpandAll={expandAll}
@@ -6045,7 +6042,7 @@ export default function ProofTreeView({
       />
 
       <StatusBar
-        onPlace={setBandIfChanged}
+        railW={railW}
         leftPad={restLeft - BAR_ICON_PAD - 1}
         upToEnabled={upToEnabled}
         reading={readingState}
@@ -6197,7 +6194,7 @@ export default function ProofTreeView({
           // the band's height, so no node paints under it; a change of that
           // height is a viewport change, anchored like any (the `padRef`
           // effect keeps every node where it stood relative to the top).
-          height: `calc(100% - ${hdrH + band.band}px)`,
+          height: `calc(100% - ${hdrH + BAR_H}px)`,
           marginTop: hdrH,
           overflow: "auto",
           // A pan that reaches the tree's edge stops there rather than
