@@ -318,14 +318,13 @@ function indexPage(entries, hero, pg = null) {
   const card = (e) => {
     const doc = fileDoc(e.payload.source);
     const title = e.title ?? (doc ? doc.title : e.payload.file);
-    const n = e.payload.proofs.length;
     const tip = doc?.blurb ? doc.blurb.replace(/[`*]|\]\([^)]*\)|\[/g, "") : e.payload.file;
     const dl = e.exportBytes
       ? `<a class="dl" href="export/${encodeURIComponent(e.name)}.html" download title="One-file copy (${kb(e.exportBytes)})" aria-label="Download ${esc(title)} as one file">${DOWNLOAD_SVG}</a>`
       : "";
     return `<div class="card">
 <a class="go" href="${viewHref(e.name, e.featured)}" title="${esc(tip)}"><span class="thumb">${pic(e.name, `The proof tree of ${e.featured}`)}</span>
-<span class="cap"><span class="t">${inlineMd(title)}</span>${n > 1 ? `<span class="n">${n} proofs</span>` : ""}</span></a>${dl}
+<span class="cap"><span class="t">${inlineMd(title)}</span></span></a>${dl}
 </div>`;
   };
   const groups = [];
@@ -389,7 +388,7 @@ ${THEME_BOOT}
    centred titles in one blue, grey text on white, room, and nothing drawn
    round anything. --title is for LARGE text only (3.6:1 on white); --link is
    the same hue darkened to 4.5:1 for text at reading size. */
-@font-face { font-family: "Averia Serif Libre"; src: url(fonts/averia-serif-libre-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Averia Serif Libre"; src: url(fonts/averia-serif-libre-latin-300-normal.woff2) format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
 :root { --page-fg: #595959; --line: #d9d9d9; --card-shadow: 0 1px 2px rgba(0,0,0,.10), 0 6px 16px rgba(0,0,0,.10); --card-lift: 0 2px 4px rgba(0,0,0,.12), 0 14px 28px rgba(0,0,0,.16); --dim: #6b6b6b; --title: #4285f4; --link: #2a6fe8; --code: #188038; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --page-fg: #c4c6cb; --line: #3b3f47; --card-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 16px rgba(0,0,0,.45); --card-lift: 0 2px 4px rgba(0,0,0,.55), 0 14px 28px rgba(0,0,0,.6); --dim: #a0a4ab; --title: #6ea1f7; --link: #8ab4f8; --code: #6cc487; }
@@ -399,19 +398,19 @@ ${THEME_BOOT}
 :root[data-theme="dark"] { --page-fg: #c4c6cb; --line: #3b3f47; --card-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 16px rgba(0,0,0,.45); --card-lift: 0 2px 4px rgba(0,0,0,.55), 0 14px 28px rgba(0,0,0,.6); --dim: #a0a4ab; --title: #6ea1f7; --link: #8ab4f8; --code: #6cc487; }
 :root[data-theme="dark"] .lt { display: none; }
 :root[data-theme="dark"] .dk { display: block; }
-body { margin: 0; font: 17px/1.6 "Averia Serif Libre", Georgia, "Times New Roman", serif; }
+body { margin: 0; font: 300 17px/1.6 "Averia Serif Libre", Georgia, "Times New Roman", serif; }
 a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .top { display: flex; justify-content: flex-end; align-items: center; gap: 18px; max-width: 1040px; margin: 0 auto; padding: 14px 16px 0; }
 #theme { background: none; border: 0; color: var(--dim); width: 30px; height: 30px; cursor: pointer; display: grid; place-items: center; }
 main { max-width: 1040px; margin: 0 auto; padding: 0 16px 80px; }
-h1 { font-size: clamp(30px, 5.4vw, 56px); line-height: 1.2; font-weight: 400; color: var(--title); text-align: center; text-wrap: balance; margin: clamp(28px, 6vw, 72px) 0 clamp(36px, 6vw, 72px); }
+h1 { font-size: clamp(30px, 5.4vw, 56px); line-height: 1.2; font-weight: 300; color: var(--title); text-align: center; text-wrap: balance; margin: clamp(28px, 6vw, 72px) 0 clamp(36px, 6vw, 72px); }
 .hero { display: block; text-align: center; }
-.hero img { display: block; width: 100%; height: auto; }
+.hero img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--card-shadow); }
 .hero .dk, .thumb .dk { display: none; }
 .hero .open { display: inline-block; margin-top: 18px; font-size: 20px; }
 .hero + .hero { margin-top: 88px; }
 .hero + .gallery { margin-top: 96px; }
-h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 400; color: var(--title); text-align: center; margin: 88px 0 28px; }
+h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 300; color: var(--title); text-align: center; margin: 88px 0 28px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 36px 28px; }
 .grid.small { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .grid.small .thumb { height: 150px; }
@@ -446,7 +445,6 @@ h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 400; color: var(--title);
 .cap { display: block; text-align: center; padding: 10px 4px 0; }
 .t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .t code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--code); }
-.n { display: block; color: var(--dim); font-size: 14px; }
 .dl { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; display: grid; place-items: center; background: var(--page-bg); color: var(--dim); opacity: 0; transition: opacity .15s; }
 .card:hover .dl, .dl:focus-visible { opacity: 1; }
 .dl:hover { color: var(--link); }
