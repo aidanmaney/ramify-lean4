@@ -1,4 +1,4 @@
-import Lean.Server.InfoUtils
+import Lean.Elab.InfoTree.Util
 import Lean.Widget.InteractiveGoal
 /-!
 # ProofTreeBake — hover popups resolved now, for a page with no server
