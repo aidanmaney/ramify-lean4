@@ -8921,6 +8921,18 @@ export default function ProofTreeView({
                       width={nubW + 2 * NUB_SLACK}
                       height={BADGE_H + 2 * NUB_SLACK}
                       fill="transparent"
+                      // the view's own tip, not an SVG <title>: the native one
+                      // opens under the pointer, which is over the goal's own
+                      // first line, and with the node bar above the box the
+                      // two hid the goal (owner, 2026-12-22). TipLayer puts
+                      // it above, or below the box, never over it.
+                      aria-label={
+                        markWritable
+                          ? plainTicks("Drop a mark here — ⌥-click writes `.mark` into the source")
+                          : plainTicks("Drop a mark here — `<` and `>` read the marks")
+                      }
+                      onPointerEnter={(e) => tipCtl.enter(e.currentTarget)}
+                      onPointerLeave={(e) => tipCtl.leave(e.currentTarget)}
                       onMouseEnter={() => setNubHoverId(id)}
                       onMouseMove={() => setNubHoverId(id)}
                       onMouseLeave={() =>
@@ -8938,13 +8950,7 @@ export default function ProofTreeView({
                         if (e.altKey && markWritable) writeMark(id);
                         else toggleMyStop(id);
                       }}
-                    >
-                      <title>
-                        {markWritable
-                          ? plainTicks("Drop a mark here — ⌥-click writes `.mark` into the source")
-                          : plainTicks("Drop a mark here — `<` and `>` read the marks")}
-                      </title>
-                    </rect>
+                    />
                   )}
                   {nubShown && !hideForEdit && (
                     <g pointerEvents="none">
