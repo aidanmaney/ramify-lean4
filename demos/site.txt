@@ -8,7 +8,6 @@
 
 @hero Cantor
 
-## Proofs to read
 ReadingTour.lean                          tour_reading            # how to read a tree
 Irrationality.lean                        sqrt_two_irrational     # √2, and an irrational power that is rational
 Cantor.lean                               cantor                  # the diagonal argument

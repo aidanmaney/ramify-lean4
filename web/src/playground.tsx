@@ -1379,7 +1379,7 @@ export default function Playground() {
             );
           })}
           {grouped(reads).map((g, i) => (
-            <optgroup key={`r${i}`} label={/to read$/i.test(g.group ?? "") ? g.group! : `${g.group ?? "More proofs"} — to read`}>
+            <optgroup key={`r${i}`} label={!g.group ? "Proofs to read" : /to read$/i.test(g.group) ? g.group : `${g.group} — to read`}>
               {g.items.map((r) => (
                 <option key={r.name} value={READ_PREFIX + r.name}>
                   {r.title}

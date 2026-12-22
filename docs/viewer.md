@@ -183,32 +183,30 @@ client, writes `playground/<name>.json`, `playground/index.json`,
 no source files it rewrites only the playground; with them the playground
 leads the index (below).
 
-**The landing page** (2026-11-10) leads with the playground, embedded
-(`playground.html?embed&start=almost`, wide screens; a phone gets its picture,
-which `thumbs.mjs` takes of the same `?start=almost` page) and opened on the
+**The landing page** leads with the playground as a PICTURE (2026-12-22:
+nothing on the index is live or takes input, no frame), which `thumbs.mjs`
+takes of `playground.html?start=almost` (the source and the tree alone, without
+the page's bar, introduction or hint line) and which links to that same page, on the
 list's FIRST theorem — `Cantor.lean`, a core-Lean diagonal argument (`f : α →
 α → Prop`, the predicates standing in for Mathlib's `Set α`), the one proof a
 visitor plays first. **`?start=solved|almost`** begins the theorem's text as
 its own worked proof, or that proof minus its last line (`startDoc`,
 playgroundText.ts — the same lines `publish.mjs` replays to check the demo),
-so the frame opens on a standing tree with one goal left to type for, at zoom
+so the page opens on a standing tree with one goal left to type for, at zoom
 1 instead of the fresh start's 1.25; a text the reader saved for the theorem
 still wins, and Reset still starts fresh. A standing start also scrolls the
-tree, once, by the least that puts the open goal's next-tactic slot (an empty tactic box with a caret) in the
-frame. The page's whole prose is the headline and a
-heading per section: the tree, the VS Code picture and the cards say the rest
-("show, don't tell"). A card's title is its file's own, or the short one
+tree, once, by the least that puts the open goal's next-tactic slot (an empty tactic box with a caret) in
+view. The index's whole prose is a plain headline ("A proof tree viewer for Lean 4"), a button on each
+of the two pictures and the cards' titles; nothing reads as a sales line. A card's title is its file's own, or the short one
 `demos/site.txt` gives after ` = `. The rest of `demos/playground.txt` sits under `## Warm-ups`
-(a `## Heading` is an `<optgroup>` in the picker). Then "In VS Code" (the hero
-picture and the install link), then the published proofs under their own
-group headings ("Proofs to read", "From Mathlib").
+(a `## Heading` is an `<optgroup>` in the picker). Under the playground's picture comes the VS Code
+picture (it links to the release), then the published proofs (the Mathlib ones under "From Mathlib").
 Those are also the playground's **read-only picks**: `publish.mjs` writes them
 into `playground/index.json` as `read` (only on a full publish, after the files)
-and the picker lists them under their index groups ("Proofs to read", "From Mathlib — to read");
+and the picker lists them under their index groups ("Proofs to read" for the ungrouped ones, "From Mathlib — to read");
 picking one (`#t=read:<name>`) shows `view.html?embed` in the playground's place
 (the viewer without brand, install link or theme toggle) with "Open in viewer".
-On the landing page a card's plain click opens its proof in the frame the same
-way.
+On the landing page a card opens the viewer.
 
 The page opens in layout `wide`, context `diff`, one rail zoom step in
 (`initialZoom` 1.25); the reader's own layout, context and comments ride the

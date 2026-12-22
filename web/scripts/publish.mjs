@@ -324,7 +324,7 @@ function indexPage(entries, hero, pg = null) {
       ? `<a class="dl" href="export/${encodeURIComponent(e.name)}.html" download title="One-file copy (${kb(e.exportBytes)})" aria-label="Download ${esc(title)} as one file">${DOWNLOAD_SVG}</a>`
       : "";
     return `<div class="card">
-<a class="go" href="${viewHref(e.name, e.featured)}" data-read="${esc(e.name)}" title="${esc(tip)}"><span class="thumb">${pic(e.name, `The proof tree of ${e.featured}`)}</span>
+<a class="go" href="${viewHref(e.name, e.featured)}" title="${esc(tip)}"><span class="thumb">${pic(e.name, `The proof tree of ${e.featured}`)}</span>
 <span class="cap"><span class="t">${inlineMd(title)}</span>${n > 1 ? `<span class="n">${n} proofs</span>` : ""}</span></a>${dl}
 </div>`;
   };
@@ -333,23 +333,17 @@ function indexPage(entries, hero, pg = null) {
     if (e.group || groups.length === 0) groups.push({ head: e.group ?? null, items: [] });
     groups.at(-1).items.push(e);
   }
-  // The playground IS the hero where there is one: the one page where the
-  // reader writes, embedded (`?embed`: no live tier inside a frame, which
-  // cannot be cross-origin isolated, so it links out instead) and opened on
-  // the list's first theorem (Cantor) with its proof all but finished
-  // (`?start=almost`), so the first thing on the page is a tree, with one
-  // goal left to type for. The frame is made by the script below only on a
-  // wide screen; a phone gets the picture and a link to the full page.
-  // THE PAGE'S WHOLE PROSE is the headline and a heading per
-  // section: the tree, the VS Code picture and the cards say the
-  // rest. The VS Code picture comes after the frame, as the step after
-  // playing; the published proofs last, as more ways into the same frame (a
-  // card loads its proof there, read-only, where there is a frame — else it
-  // opens the viewer).
-  const vscode = `<a class="hero" href="${viewHref(hero.name, hero.featured)}">${pic("hero", `${hero.featured} as a Ramify tree in VS Code`)}<span class="open">Open this proof</span></a>`;
+  // The playground is the hero where there is one, as a PICTURE: the page on
+  // the list's first theorem (Cantor) with its proof all but finished, drawn
+  // by thumbs.mjs. Nothing on the index is live or takes input; the picture
+  // is a link into the full playground, opened in the state it shows
+  // (`?start=almost`). THE PAGE'S WHOLE PROSE is the headline, the two
+  // pictures' buttons and the cards' titles. The VS Code picture comes
+  // second and goes to the release; the published proofs last, each card
+  // opening the viewer.
+  const vscode = `<a class="hero" href="${RELEASE_URL}">${pic("hero", `${hero.featured} as a Ramify tree in VS Code`)}<span class="open">Install for VS Code</span></a>`;
   const top = pg
-    ? `<div class="play" id="play"><a class="hero" href="playground.html?start=almost" title="Open the playground">${pic("playground", "The playground: a proof tree with one goal still open")}<span class="open">Open the playground</span></a></div>
-<h2>In VS Code · <a href="${RELEASE_URL}">install</a></h2>
+    ? `<a class="hero" href="playground.html?start=almost">${pic("playground", "The playground: a proof tree with one goal still open")}<span class="open">Open the playground</span></a>
 ${vscode}`
     : vscode;
   const body = groups
@@ -391,8 +385,8 @@ h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 600; letter-spacing: -.01em
 .hero .dk, .thumb .dk { display: none; }
 .hero .open { position: absolute; right: 14px; bottom: 14px; background: var(--link); color: var(--page-bg); border-radius: 6px; padding: 6px 14px; font-weight: 600; opacity: .92; }
 .hero:hover .open { opacity: 1; }
-.play { scroll-margin-top: 12px; }
-.play iframe { display: block; width: 100%; height: min(86vh, 900px); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--lift); background: var(--page-bg); }
+.hero + .hero { margin-top: 28px; }
+.hero + .grid { margin-top: 44px; }
 .grid.small { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .grid.small .thumb { height: 150px; }
 h2 { font-size: 13px; font-weight: 600; text-transform: none; color: var(--dim); margin: 44px 0 12px; }
@@ -425,43 +419,17 @@ footer a { color: inherit; text-decoration: underline; text-underline-offset: 2p
 <button id="theme" type="button" aria-label="Switch theme" title="Switch theme"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg></button>
 </header>
 <main>
-<h1>Lean proofs, drawn as trees.</h1>
+<h1>A proof tree viewer for Lean 4</h1>
 ${top}
 ${body}
 </main>
 <footer><a href="${INSTALL_URL}">Install guide</a> · <a href="${REPO_URL}">Source</a></footer>
 <script>
-(function () {
-  var p = document.getElementById("play");
-  if (!p || !matchMedia("(min-width: 900px)").matches) return;
-  var f = document.createElement("iframe");
-  f.src = "playground.html?embed&start=almost";
-  f.title = "The Ramify playground";
-  f.loading = "lazy";
-  p.replaceChildren(f);
-  // A proof's card opens it in the frame (the playground's read-only pick),
-  // a modified click still opens the viewer.
-  document.querySelectorAll("a[data-read]").forEach(function (a) {
-    a.addEventListener("click", function (e) {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      try { f.contentWindow.location.hash = "t=" + encodeURIComponent("read:" + a.dataset.read); }
-      catch (err) { f.src = "playground.html?embed#t=" + encodeURIComponent("read:" + a.dataset.read); }
-      p.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  });
-})();
 document.getElementById("theme").onclick = function () {
   var r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   r.dataset.theme = dark ? "light" : "dark";
   try { localStorage.setItem("ramify-viewer-theme", r.dataset.theme); } catch (e) {}
 };
-// The embedded playground's own toggle: follow it.
-addEventListener("storage", function (e) {
-  if (e.key !== "ramify-viewer-theme") return;
-  if (e.newValue) document.documentElement.dataset.theme = e.newValue;
-  else delete document.documentElement.dataset.theme;
-});
 </script>
 </body>
 </html>

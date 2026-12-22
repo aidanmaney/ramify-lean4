@@ -164,11 +164,14 @@ async function treeShot(page, url, out) {
  `?start=almost` (the theorem's worked proof minus the last line, replayed
  as real text), so the picture is what the landing page's frame opens on. */
 async function playgroundShot(page, url, out) {
-  await page.setViewportSize({ width: 900, height: 640 });
+  await page.setViewportSize({ width: HERO_W / 2, height: 820 });
   await page.goto(url);
   await page.waitForSelector("[data-ptw-scroll] svg");
+  // The index's hero is this picture and nothing else: the source and the
+  // tree alone, without the page's bar, its introduction, its hint line or its offer of live Lean.
+  await page.addStyleTag({ content: ".ptw-pg-msg, .ptw-pg-offer { display: none !important; }" });
   await page.waitForTimeout(1500);
-  await webp(page, await page.screenshot(), CARD_W, out);
+  await webp(page, await page.locator(".ptw-pg-main").screenshot(), HERO_W, out);
 }
 
 /** The author's own hero picture for `theme`, if there is one. */
