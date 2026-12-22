@@ -23,7 +23,8 @@ every other floater, `pointerEvents: none`. It subscribes to the controller on
 its own, so a tip showing re-renders this div and nothing else. Its position is
 written straight onto the element in a layout effect — measured off the target
 and the tip's own box, never through React state — above the target, below it
-where there is no room above, clamped inside the frame. `left`/`top` are never
+(and below the node box it sits on) where there is no room above, clamped
+inside the frame. `left`/`top` are never
 in the JSX, so a re-render cannot reset them. The chrome is the toast's and the
 doc-token popup's: `POPUP_CHROME`, in the editor hover widget's tokens. */
 export function TipLayer() {
@@ -44,7 +45,18 @@ export function TipLayer() {
     let left = cx - bw / 2;
     left = Math.max(TIP_INSET, Math.min(left, root.clientWidth - bw - TIP_INSET));
     let top = tr.top - fr.top - TIP_GAP - bh;
-    if (top < TIP_INSET) top = tr.bottom - fr.top + TIP_GAP;
+    if (top < TIP_INSET) {
+      // No room above: below, but clear of the BOX the target belongs to. A
+      // mark tab straddles its box's top corner, so "just below the tab" is
+      // over the goal's own text — with the node bar above it, hovering a
+      // goal near the frame's top hid the goal entirely (owner, 2026-12-22).
+      const own = tip.el
+        .closest("[data-node]")
+        ?.querySelector("[data-ptw-box]")
+        ?.getBoundingClientRect();
+      const under = own && own.top < tr.bottom ? Math.max(tr.bottom, own.bottom) : tr.bottom;
+      top = under - fr.top + TIP_GAP;
+    }
     top = Math.max(TIP_INSET, Math.min(top, root.clientHeight - bh - TIP_INSET));
     box.style.left = `${Math.round(left)}px`;
     box.style.top = `${Math.round(top)}px`;
