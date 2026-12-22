@@ -5306,3 +5306,14 @@ and `init.tar` (87 MB), which do not belong in the repository.
 **Checks (v4.35.0, cloud container, no Mathlib).** `ppharness --widget-data --traces` over 24 core-Lean files (the `lean/ProofTree*` fixtures with `import Ramify` stripped, `ProgramsShowcase`, `demos/playground/*`): 2.3 MB of NDJSON, byte-identical before and after (and run to run). The widget's `ProofTree.getProofTree` through a real `lake serve` (ProofWidgets v0.0.116), every declaration of 9 fixtures: identical apart from the fixture's own path inside a hygienic goal name; `probe lsp --all --wire` on the tour: both wires identical. `scripts/check-dist.sh` passes.
 
 **Next.** Step 2 is Ramify's own wire format (audit W1), which retires `web/src/paperproof.ts`'s mirror; its shape waits on which Paperproof limits matter most to the owner.
+
+## 2026-12-22 — The band, the rail and the marks after the owner's look in VS Code
+
+The owner's feedback on dev, each answered by its own commit (PR #18):
+
+- **Band to the panel's edges.** The view stopped at the infoview's body padding; the widget now bleeds by exactly that padding. `BAR_H` 22 → 26 ("a little more padding").
+- **One left edge.** The theorem line, the compact trees and the infoview's own heading start at the same x: `leftInset` (the bleed's left half), `restLeft = max(COMPACT_LEFT, leftInset)`. Harness `?bleed=L,R`. Wide still centres.
+- **What is clickable.** Three looks meant "setting" (link blue, plain, `Name: value`). Names are now shown on all value items or on none, only what cannot be clicked is dimmed, and ON is VS Code's toggled button (`inputOption.*`).
+- **Restart File** left the band for the rail's bottom group, nearer the floating button the infoview gives it.
+- **Work in progress is stripes.** A `sorry`/`admit` step and the `sorry` chip are filled with diagonal stripes (`wipStripes.tsx`); the dashed chip outlines are gone.
+- **Marks are bookmarks.** The owner liked the dashed offer but not its rounded rectangle, and picked a bookmark for the offer and the placed marks alike. `markPath` (layout.ts) is the one shape; `MARK_UP`/`MARK_DOWN` are its reach, read by the paint, the hit region, the keyboard ring and `probe overlap`.

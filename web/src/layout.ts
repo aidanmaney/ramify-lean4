@@ -1205,7 +1205,7 @@ export function hopCaptionWidth(text: string, italic: boolean): number {
   return measureText(text, BADGE_FONT_PX, italic);
 }
 
-/** A TOUR STOP's numbered tab: `BADGE_H` tall, `BADGE_PAD` either side of the
+/** A TOUR STOP's numbered tab, a BOOKMARK (`markPath`), `BADGE_PAD` either side of the
  number, `BADGE_FONT_PX` ink, STRADDLING the box's top-left corner — centred on
  the corner, so it juts half its width left and half its height up.
  It was hung clear of the LEFT edge first, at the box's mid-height; `probe
@@ -1216,6 +1216,27 @@ export function hopCaptionWidth(text: string, italic: boolean): number {
  renderer and the probe place it from this one width, and stay one coding. */
 export function tourTabWidth(n: number): number {
   return 2 * BADGE_PAD + measureText(String(n), BADGE_FONT_PX);
+}
+
+/** THE MARK'S SHAPE (owner, 2026-12-22): a bookmark, as the band's Marks icon
+ is, drawn the same for a placed mark and (dashed) for the offer of one. It
+ reaches `MARK_UP` above the box's top edge and `MARK_DOWN` below it, tails
+ included; its number sits `MARK_TEXT_DY` off that edge, centred in the body
+ above the notch. The probe, the ring and the hit region read these. */
+export const MARK_UP = 8;
+export const MARK_DOWN = 10;
+export const MARK_TEXT_DY = -1;
+const MARK_NOTCH = 4.5;
+const MARK_R = 2;
+
+/** The bookmark of width `tabW` (`tourTabWidth`, less a px of air each side)
+ centred on `cx`, over a box whose top edge is `cy`. */
+export function markPath(cx: number, cy: number, tabW: number): string {
+  const x0 = cx - tabW / 2 + 1;
+  const x1 = cx + tabW / 2 - 1;
+  const y0 = cy - MARK_UP;
+  const y1 = cy + MARK_DOWN;
+  return `M${x0 + MARK_R},${y0}H${x1 - MARK_R}Q${x1},${y0} ${x1},${y0 + MARK_R}V${y1}L${cx},${y1 - MARK_NOTCH}L${x0},${y1}V${y0 + MARK_R}Q${x0},${y0} ${x0 + MARK_R},${y0}Z`;
 }
 
 function ghostSize(

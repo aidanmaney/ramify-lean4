@@ -4,7 +4,7 @@
 // and a tour stop's numbered tab hung off a box's left edge.  Every seeded / outline / per-goal
 // cut, combine on and off, in the five placements.  npm run probe -- overlap
 import * as lib from "./lib.mjs";
-import { applyNarration, sourceView, outlineCuts, applyElisions, combineRuns, resolveCut, bandTopH, commentStripTop, commentIndentOf, COMMENT_GAP, isGhostNode, hopCaption, hopCaptionWidth, HOP_CAPTION_GAP, HOP_CHIP_W, HOP_CHIP_H, BADGE_H, TRUNK_INSET, tourTabWidth, authorStops, caseBadgeLifts } from "./lib.mjs";
+import { applyNarration, sourceView, outlineCuts, applyElisions, combineRuns, resolveCut, bandTopH, commentStripTop, commentIndentOf, COMMENT_GAP, isGhostNode, hopCaption, hopCaptionWidth, HOP_CAPTION_GAP, HOP_CHIP_W, HOP_CHIP_H, BADGE_H, TRUNK_INSET, tourTabWidth, MARK_UP, MARK_DOWN, authorStops, caseBadgeLifts } from "./lib.mjs";
 import { records, tree, byIdOf, kidsOf, readerCuts, MODES, layoutOf } from "./corpus.mjs";
 
 // The four layouts, plus stacked with the reader's side-by-side toggle on.
@@ -66,7 +66,7 @@ for (const [i, rec] of records().entries()) {
         rs.push({ k: "caption", id: `${src.data.id}#cap`, brk: true, x0: lane - HOP_CHIP_W / 2, x1: cap ? lane + HOP_CAPTION_GAP + hopCaptionWidth(cap.text, cap.italic) : lane + HOP_CHIP_W / 2, y0: y - half, y1: y + half });
       }
       // A TOUR STOP's tab, placed exactly as the renderer places it: a
-      // BADGE_H pill outside the box's LEFT edge, centred on the box. Every
+      // bookmark (`markPath`) on the box's top-left corner. Every
       // author stop the fixture carries, plus — so the sweep is not empty on
       // a proof with no `.mark` — the first drawn goal and tactic as stand-in
       // reader stops, which is where a ⚑ lands.
@@ -82,7 +82,7 @@ for (const [i, rec] of records().entries()) {
         const tw = tourTabWidth(n);
         const d = pn.data; const half = (bandTopH(d) + d.h) / 2;
         const top = pn.y + half - d.h;
-        rs.push({ k: "tab", id: pn.data.id, brk: true, x0: pn.x - d.w / 2 - tw / 2, x1: pn.x - d.w / 2 + tw / 2, y0: top - BADGE_H / 2, y1: top + BADGE_H / 2 });
+        rs.push({ k: "tab", id: pn.data.id, brk: true, x0: pn.x - d.w / 2 - tw / 2, x1: pn.x - d.w / 2 + tw / 2, y0: top - MARK_UP, y1: top + MARK_DOWN });
       }
       checked++; belowSeen += placed.filter((p) => p.data.commentBelow && p.data.commentBlockH > 0).length;
       for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) {
