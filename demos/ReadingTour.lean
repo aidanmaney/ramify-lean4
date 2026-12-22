@@ -1,5 +1,3 @@
-import Mathlib
-
 /-!
 # How to read a Ramify tree
 
@@ -24,7 +22,8 @@ follows it, and click a tactic box to find it in the source.
   wrote into the source. Press `>` and `<` to step through the marks; the
   status bar counts them. This proof has one; the Schröder–Bernstein showcase
   has six, taken in the order you would explain the argument. -/
-theorem tour_reading (n m : ℕ) : n ≤ m ∨ m ≤ n := by
+theorem tour_reading : ∀ n m : Nat, n ≤ m ∨ m ≤ n := by
+  intro n m
   -- .mark The split is the whole proof: `Nat.le_total` hands back one of two
   -- cases, and each branch closes with the hypothesis it was given.
   rcases Nat.le_total n m with h | h
@@ -49,7 +48,7 @@ Hover a box for its bar: `◌` skips a step (the line keeps a break naming what
 went), `◎` focuses a subtree, `⊹` draws the path to it. The `−` at a goal's
 corner folds everything below it into `+N`. Some folds come from the source
 itself: the `-- .fold` comment below starts the `succ` case folded. -/
-theorem tour_reshaping (n : ℕ) : n + 0 = 0 + n := by
+theorem tour_reshaping (n : Nat) : n + 0 = 0 + n := by
   induction n with
   | zero => rfl
   | succ k ih =>
@@ -61,7 +60,7 @@ theorem tour_reshaping (n : ℕ) : n + 0 = 0 + n := by
 
 A `calc` block draws as a LEDGER — one row per step of the chain, each with
 the justification beside it. Click a row to see the goal that step proved. -/
-theorem tour_calc (a b c : ℕ) : (a + b) + c = c + (b + a) := by
+theorem tour_calc (a b c : Nat) : (a + b) + c = c + (b + a) := by
   calc (a + b) + c = a + (b + c) := by rw [Nat.add_assoc]
     _ = a + (c + b) := by rw [Nat.add_comm b c]
     _ = (c + b) + a := by rw [Nat.add_comm]
@@ -73,6 +72,6 @@ This one is broken on purpose. The failing step carries a thick red edge;
 hover it for Lean's message. The status bar counts the problems, and the strip
 above it shows the message — `‹ ›` steps between several. In VS Code, where
 the tree is live, you would fix it right there in the tree. -/
-theorem tour_errors (a b : ℕ) : a + b = b + a := by
+theorem tour_errors (a b : Nat) : a + b = b + a := by
   have hmul : a * b = b * a := by exact Nat.add_comm a b
   exact Nat.add_comm a b

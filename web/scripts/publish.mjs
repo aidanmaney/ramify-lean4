@@ -555,11 +555,20 @@ function bakeOf(file, name, o) {
  Returns null, or what went wrong. */
 async function replaySolution(lib, bake, source) {
   const at = source.indexOf(":= by");
-  const lines = source
-    .slice(at + 5)
-    .split("\n")
-    .map((l) => l.replace(/--.*$/, "").replace(/^\s*·\s*/, "").trim())
-    .filter(Boolean);
+  // one entry per tactic: a line indented past the previous tactic's own
+  // column continues it (`have h : t :=` with its term on the next line)
+  const items = [];
+  for (const raw of source.slice(at + 5).split("\n")) {
+    const code = raw.replace(/--.*$/, "");
+    if (!code.trim()) continue;
+    const indent = code.search(/\S/);
+    const bullet = /^\s*·\s*/.exec(code);
+    const text = code.slice(bullet ? bullet[0].length : 0).trim();
+    const prev = items[items.length - 1];
+    if (prev && !bullet && indent > prev.col) prev.text += ` ${text}`;
+    else items.push({ col: bullet ? bullet[0].length : indent, text });
+  }
+  const lines = items.map((i) => i.text).filter(Boolean);
   const t = lib.loadTable(lib.checkBake(bake));
   const answer = lib.makeAnswer([lib.bakedEngine(t)]);
   const attempts = [];

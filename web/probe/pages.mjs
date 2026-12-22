@@ -42,7 +42,8 @@ t.ok(pairs > 0, "at least one published proof is also a playground theorem (Cant
 // the rule itself
 const src = "/-! # T -/\n-- @depth 5\n-- @try simp\ntheorem t : True := by\n  trivial\n";
 t.ok(sameProof("/-! # T -/\ntheorem t : True := by\n  trivial  \n", src), "directives and trailing spaces aside");
-t.ok(!sameProof("import Mathlib\n/-! # T -/\ntheorem t : True := by\n  trivial\n", src), "a different text is not the same proof");
+t.ok(sameProof("import Mathlib\n/-! # Two -/\ntheorem s : True := trivial\ntheorem t : True := by\n  trivial\n", src), "a file that holds more, this proof word for word");
+t.ok(!sameProof("/-! # T -/\ntheorem t : True := by\n  exact trivial\n", src), "a different text is not the same proof");
 
 // a shared name alone links nothing: only `play`, which publish.mjs writes
 const play = { name: "T", theorem: "t", title: "T", blurb: "", statement: "True" };
