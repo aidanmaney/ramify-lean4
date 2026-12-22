@@ -524,7 +524,13 @@ def harvestEdits (env : Environment) (fileMap : FileMap) (stx : Syntax)
               | none => some sl.start
               | some b => if posLE sl.start b then some sl.start else acc) with
           | some b => b
-          | none   => ⟨dStart.line, 100000⟩
+          -- No `by` and no tactic (a term-mode proof, a `def`): through the
+          -- end of the line the body starts on, so a signature over several
+          -- lines is whole and nothing past that line comes along. This was
+          -- `⟨dStart.line, 100000⟩`, and the conversion below does not stop
+          -- at a line's end: it ran on to the end of the FILE.
+          | none   =>
+            ⟨((declHeaderBodyStop?.map (·.line)).getD dStart.line) + 1, 0⟩
       let hb := fileMap.lspPosToUtf8Pos dStart
       let he := fileMap.lspPosToUtf8Pos bodyStart
       if hb.byteIdx < he.byteIdx then
