@@ -101,13 +101,21 @@ element, no second row. */
 export const HOST_BUTTON_HIDE_CSS = ".restart-file-button{display:none !important}";
 
 /** The zoom rail's corner: `RAIL_INSET` from the frame's right edge, and
- `RAIL_GAP` above the band (or above an open message strip). */
+ `RAIL_GAP` above the band. */
 export const RAIL_INSET = 4;
 
 export const RAIL_GAP = 8;
 
-/** The gap between the band's top and the message strip's bottom. */
-export const DIAG_STRIP_GAP = 4;
+/** The rail's width: a 22px button, its group's padding and border. */
+export const RAIL_W = 26;
+
+/** Below this frame width Restart File drops its words while a message is
+ open, so the message keeps room beside it. */
+export const RAIL_WORDS_MIN = 420;
+
+/** The gap between the band's top and the message strip's bottom: the
+ rail's `RAIL_GAP`, so the strip and the rail stand on one line. */
+export const DIAG_STRIP_GAP = RAIL_GAP;
 
 // The band's one row, its top border included. VS Code's status bar is 22;
 // this one is 27 (owner, 2026-12-22: "needs a little more padding"): the 1px
@@ -117,7 +125,7 @@ export const BAR_H = 27;
 // The gap between two items' fills.
 export const STATUS_GAP = 8;
 
-/** The message strip's side inset, and the band's right end: `?` then sits
+/** The band's right end: `?` then sits
  under the rail's column, its fill ending where the rail's box does. */
 export const STATUS_PAD_X = 4;
 
@@ -262,18 +270,28 @@ export interface StatusInfo {
   steps: number;
   open: number;
   hidden: number;
+  /** Steps `up to cursor` leaves out, below the cursor; null while it is off.
+   0 is shown: the part stands for the whole mode, so the bar does not change
+   shape on the proof's last step. */
+  below: number | null;
   onOpen: () => void;
   onHidden: () => void;
+  onBelow: () => void;
 }
 
+/** Whether the readout has a count to show. */
+export const statusActs = (i: StatusInfo): boolean =>
+  i.open > 0 || i.hidden > 0 || i.below !== null;
+
 /** The words of the status readout, each part where it is non-zero: `1 open`,
- `4 hidden` (the name, where there is one, leads; `5 steps` is the tip's alone). One coding for the
+ `4 hidden`, `7 below cursor` (the name, where there is one, leads; `5 steps` is the tip's alone). One coding for the
  drawn readout, its tip and its ghost. */
-export function statusParts(i: Pick<StatusInfo, "steps" | "open" | "hidden">) {
+export function statusParts(i: Pick<StatusInfo, "steps" | "open" | "hidden" | "below">) {
   return {
     steps: `${i.steps} ${i.steps === 1 ? "step" : "steps"}`,
     open: i.open > 0 ? `${i.open} open` : null,
     hidden: i.hidden > 0 ? `${i.hidden} hidden` : null,
+    below: i.below !== null ? `${i.below} below cursor` : null,
   };
 }
 
@@ -281,12 +299,13 @@ export function statusParts(i: Pick<StatusInfo, "steps" | "open" | "hidden">) {
  naming only the gestures that are there. */
 export function statusTip(i: StatusInfo): string {
   const p = statusParts(i);
-  const text = [i.name || null, p.steps, p.open, p.hidden]
+  const text = [i.name || null, p.steps, p.open, p.hidden, p.below]
     .filter((x): x is string => x !== null)
     .join(" · ");
   const acts = [
     p.open ? "open to go to the next open goal" : null,
     p.hidden ? "hidden to expand all" : null,
+    p.below ? "below cursor to draw the whole proof" : null,
   ].filter((x): x is string => x !== null);
   return `Status: ${text}${acts.length > 0 ? ` — click ${acts.join(", ")}` : ""}`;
 }

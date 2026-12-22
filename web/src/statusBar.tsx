@@ -41,10 +41,13 @@ import {
   BAR_H,
   type BarForm,
   type BarValueItem,
-  DIAG_STRIP_GAP,
+  RAIL_GAP,
+  RAIL_INSET,
   STATUS_GAP,
   STATUS_PAD_X,
+  BAR_ICON_PAD,
   type StatusInfo,
+  statusActs,
 } from "./barMetrics";
 import {
   BarButton,
@@ -84,16 +87,8 @@ const GROUP_STYLE = {
   flex: "none",
 } as const;
 
-/** What the band reports to the view (`onPlace`): its own height, which the
- tree's frame gives up, and the open message strip's height plus its gap,
- which the zoom rail climbs over (0 while it is shut). */
-export interface BandPlace {
-  band: number;
-  strip: number;
-}
-
 export function StatusBar({
-  onPlace,
+  railW,
   leftPad,
   upToEnabled,
   reading,
@@ -140,8 +135,8 @@ export function StatusBar({
   caps,
   fontFamily,
 }: {
-  /** The band's height and the open message strip's (see `fit`). */
-  onPlace: (p: BandPlace) => void;
+  /** The rail's drawn width: the open message strip ends before it. */
+  railW: number;
   /** The band's left padding: the first icon's ink stands on the left edge
    the theorem line and the tree share. */
   leftPad: number;
@@ -433,21 +428,18 @@ export function StatusBar({
   const [named, setNamed] = useState(99);
   // Reached through a ref so `fit` (a stable callback) need not re-create
   // on every render of the parent; written in an effect, never in render.
-  const onPlaceRef = useRef(onPlace);
   const leftPadRef = useRef(leftPad);
   useLayoutEffect(() => {
-    onPlaceRef.current = onPlace;
     leftPadRef.current = leftPad;
   });
   const cardRef = useRef<HTMLDivElement | null>(null);
   const ghostRef = useRef<HTMLDivElement | null>(null);
-  const stripRef = useRef<HTMLDivElement | null>(null);
   const [diagCompact, setDiagCompact] = useState(false);
   // Only what can be acted on (owner, 2026-12-22: "I can't even recall what 4
   // steps refers to"): nothing open and nothing hidden is no readout, and the
   // step count lives in its tip.
   const status =
-    facts && (facts.name || facts.open > 0 || facts.hidden > 0) ? facts : null;
+    facts && (facts.name || statusActs(facts)) ? facts : null;
   // Whether the status readout is drawn. Decided in `fit` from the ghost and
   // the frame alone, like the stage.
   const [statusForm, setStatusForm] = useState<0 | 1 | 2>(0);
@@ -568,15 +560,6 @@ export function StatusBar({
     const fits = (sw: number) =>
       sw > 0 && fitsWith(got, dw, sw, gotNamed);
     setStatusForm(fits(statusW) ? 2 : fits(statusShortW) ? 1 : 0);
-    /* What the view needs: the band's height (the frame gives it up) and the
-    open message strip's, which floats above the band across the frame and
-    which the rail climbs over. Its height is read off its drawn box: it wraps
-    with the frame, and `fit` runs on every render and every resize. */
-    const stripH = stripRef.current?.offsetHeight ?? 0;
-    onPlaceRef.current({
-      band: BAR_H,
-      strip: stripH > 0 ? stripH + DIAG_STRIP_GAP : 0,
-    });
   }, []);
 
   // After EVERY render, because a setting's own label changes width…
@@ -831,7 +814,7 @@ export function StatusBar({
             <span data-g="status" style={{ display: "inline-flex" }}>
               <StatusReadout info={status} />
             </span>
-            {status.name && (status.open > 0 || status.hidden > 0) && (
+            {status.name && statusActs(status) && (
               <span data-g="status-short" style={{ display: "inline-flex" }}>
                 <StatusReadout info={{ ...status, name: "" }} />
               </span>
@@ -852,7 +835,13 @@ export function StatusBar({
         )}
       </div>
 
-      {diag?.open && <DiagStrip {...diag} stripRef={stripRef} />}
+      {diag?.open && (
+        <DiagStrip
+          {...diag}
+          right={RAIL_INSET + railW + RAIL_GAP}
+          left={leftPad + BAR_ICON_PAD + 1}
+        />
+      )}
 
       {helpOpen && (
         <HelpPanel
@@ -914,7 +903,7 @@ export function StatusBar({
           <BarRow
             kind="action"
             label="Reset tree"
-            icon={null}
+            icon={<Codicon name={ICON["layout.reset"]} />}
             title="Reset tree — put the view back to what the source asks for: folds and skips from its flags, no scoping, no temporary marks (Undo in the toast brings the view back)"
             onClick={onReset}
           />
@@ -1066,7 +1055,7 @@ export function StatusBar({
         <BarPanel left={menuX} label="Reading options" onClose={close}>
           {/* Toggles, so every row leaves the panel open. The rows are
               experience.ts's `READING_OPTIONS`, in its order. `brief`'s hover
-              drives the in-place underline preview of what it would elide.
+              drives the in-place preview (the words it would hide fade).
               `polish` mirrors `ramify.narration.polish` for THIS session (the
               setting is the default, the row the override) and is NOT DRAWN
               where there is no companion, no key or the setting is off

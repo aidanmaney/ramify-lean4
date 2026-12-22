@@ -213,14 +213,14 @@ function stubLints(proof: Proof): Lint[] {
  has no `publishDiagnostics`, so the ribbon, the bar's count item and the
  message strip over the card had nothing to draw offline. One letter per
  diagnostic, placed on the proof's steps in order: `e` an error (its first
- line long enough to wrap the strip), `w` a warning (`declaration uses
- 'sorry'`), `l` a lint shaped like Mathlib's `style.longLine` — the report
+ line long enough to wrap the strip), `w` a warning (Lean's `declaration uses
+ sorry`), `l` a lint shaped like Mathlib's `style.longLine` — the report
  that retired the truncated pager. FICTIONS about the steps they sit on. */
 const DIAG_STUB = QUERY.get("diag-stub");
 
 const STUB_MESSAGES = {
   e: "The rfl tactic failed. Possible reasons: the goal is not a reflexive relation (neither `=` nor a relation with a @[refl] lemma), or its two sides are not definitionally equal\nn : ℕ\n⊢ n + 0 = 0 + n",
-  w: "declaration uses 'sorry'",
+  w: "declaration uses `sorry`",
   l: "This line exceeds the 100 character limit, please shorten your line! (linter: style.longLine)",
 } as const;
 
