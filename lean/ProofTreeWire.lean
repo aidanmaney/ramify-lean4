@@ -397,10 +397,14 @@ def fold (b : Built) (proof : Json) : Json := Id.run do
             (h.getObjValAs? String "from").toOption == some s!"s{i}"
               && (h.getObjValAs? String "name").toOption == some name
               && !(h.getObjVal? "of").isOk
+              -- One step can bind a name twice (`obtain ⟨k, hk | hk⟩`, one
+              -- `hk` per arm): `haveUses` lists them in `hypOrigins`' order,
+              -- which is the order `build` interned them in, so each entry
+              -- takes the first such hypothesis not yet given its readers.
+              && !(h.getObjVal? "usedBy").isOk
         match hit, users.all (·.isSome) with
         | some h, true =>
-          if (hyps[h]!.getObjVal? "usedBy").isOk then lost := lost.push e
-          else hyps := hyps.set! h (hyps[h]!.setObjVal! "usedBy"
+          hyps := hyps.set! h (hyps[h]!.setObjVal! "usedBy"
             (toJson (users.filterMap id)))
         | _, _ => lost := lost.push e
     | "openBlock" =>
