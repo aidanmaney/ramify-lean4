@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { plainTicks } from "./ticks";
-import { createLayoutEngine, hypLineOffset, LINE_H, LEDGER_MARK_PX, NODE_FONT_PX, NODE_PAD, CLOSED_MARK_H, CLOSED_MARK_BASELINE, caseBadgeLifts, CLOSED_MARK_W, closedMarkX, NODE_PAD_Y, TRUNK_INSET, CHIP_TOP_GAP, COMMENT_FONT_PX, COMMENT_LINE_H, COMMENT_GAP, COMMENT_INDENT, COMMENT_MORE_PAD, COMMENT_RULE_INDENT, CASE_FONT_PX, CASE_LINE_H, bandTopH, inkExtent, commentStripTop, commentIndentOf, getCodeFontFamily, refreshCodeFontFamily, refreshUiFontFamily, getUiFontFamily, measureText, REFLOW_CHARS, REFLOW_MIN_CHARS, REFLOW_MAX_CHARS, CHAR_W, TRUNK_GAP_BRANCH, isGhostNode, BADGE_FONT_PX, CORNER_W, FOLD_ICON, FOLD_PH_DROP, FOLD_PH_X, topLineMid, CASE_PREFIX, BADGE_H, badgeWidth, tourTabWidth } from "./layout";
+import { createLayoutEngine, hypLineOffset, LINE_H, LEDGER_MARK_PX, NODE_FONT_PX, NODE_PAD, CLOSED_MARK_H, CLOSED_MARK_BASELINE, caseBadgeLifts, CLOSED_MARK_W, closedMarkX, NODE_PAD_Y, TRUNK_INSET, CHIP_TOP_GAP, COMMENT_FONT_PX, COMMENT_LINE_H, COMMENT_GAP, COMMENT_INDENT, COMMENT_MORE_PAD, COMMENT_RULE_INDENT, CASE_FONT_PX, CASE_LINE_H, bandTopH, inkExtent, commentStripTop, commentIndentOf, getCodeFontFamily, refreshCodeFontFamily, measureText, REFLOW_CHARS, REFLOW_MIN_CHARS, REFLOW_MAX_CHARS, CHAR_W, TRUNK_GAP_BRANCH, isGhostNode, BADGE_FONT_PX, CORNER_W, FOLD_ICON, FOLD_PH_DROP, FOLD_PH_X, topLineMid, CASE_PREFIX, BADGE_H, badgeWidth, tourTabWidth, markOfferPath } from "./layout";
 import type { ReflowMode } from "./layout";
 import { AbbrevSession, DEFAULT_ABBREV, type AbbrevSpan } from "./abbreviation";
 import type { CalcRelOption, ProofStepPosition } from "./paperproof";
@@ -130,6 +130,7 @@ import {
 } from "./viewModes";
 import {
   BAR_H,
+  BAR_ICON_PAD,
   CORNER_HIT_H,
   STATUS_NAME_MAX,
 } from "./barMetrics";
@@ -138,6 +139,7 @@ import { type CodiconName } from "./codicon";
 import { PillPlace } from "./selectionPill";
 import { pillCandidates } from "./pillPlace";
 import { DiagMark, SquigglePatterns } from "./squiggle";
+import { WIP_FILL, WipPattern } from "./wipStripes";
 import { ringPath } from "./ringPath";
 import { diagGlyphOf, diagWordOf } from "./diagInk";
 import { TopCentre, TourTab, ZoomRail } from "./topChrome";
@@ -160,7 +162,7 @@ import { DiagPopover } from "./diagPopover";
 import { ProposalPill, type Proposal } from "./proposalPill";
 import { ArmPill } from "./armPill";
 import { OverlayInk, DashedSegment } from "./overlayInk";
-import { type Anchor, EMPTY_IDS, TOAST_MS, CHORD_MS, TOAST_ACTION_MS, errMessage, TRACE_ASK_FAILED, clipLine, CARD_PAD, CHIP_W_SORRY, addChipWidth, chipLaneXs, CHIP_W_STEP, CLOSE_RHS, SCROLLING_CSS, SCROLL_SETTLE_MS, HINT_CSS, PILL_FONT_PX, FOLLOW_TOP_FRAC, GLOBAL_DEBOUNCE_MS, globalNameCache, cachedGlobals, NUB_SLACK, FLOATER_H, HDR_REST_H, HDR_BTN_W, HDR_BTN_RIGHT, HDR_BTN_LANE, HDR_PAD_X, HDR_FADE, RAIL_CLEAR, ORIGIN_CHANNEL } from "./viewConstants";
+import { type Anchor, EMPTY_IDS, TOAST_MS, CHORD_MS, TOAST_ACTION_MS, errMessage, TRACE_ASK_FAILED, clipLine, CARD_PAD, CHIP_W_SORRY, addChipWidth, chipLaneXs, CHIP_W_STEP, CLOSE_RHS, SCROLLING_CSS, SCROLL_SETTLE_MS, HINT_CSS, PILL_FONT_PX, FOLLOW_TOP_FRAC, GLOBAL_DEBOUNCE_MS, globalNameCache, cachedGlobals, NUB_SLACK, FLOATER_H, HDR_REST_H, HDR_BTN_W, HDR_BTN_RIGHT, HDR_BTN_LANE, HDR_PAD_X, HDR_FADE, RAIL_CLEAR, RAIL_RESTART_CLEAR, isWipLabel, ORIGIN_CHANNEL } from "./viewConstants";
 
 
 export type { ProofTreeViewProps };
@@ -247,6 +249,7 @@ export default function ProofTreeView({
   closedMarks = false,
   cursorAccent = true,
   initialZoom = 1,
+  leftInset = 0,
   offMapGoalIds = NO_IDS,
   offMapNote = "",
   signatureHeader = true,
@@ -1168,7 +1171,7 @@ export default function ProofTreeView({
   };
   useEffect(() => cancelPendingReveal, []);
 
-  const padRef = useRef<{ w: number; h: number } | null>(null);
+  const padRef = useRef<{ w: number; h: number; left: number } | null>(null);
   const centeredOn = useRef<{ proofKey: string; viewKey: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<Anchor | null>(null);
@@ -1193,9 +1196,6 @@ export default function ProofTreeView({
   const zoomRef = useRef(zoom);
 
   const [codeFont, setCodeFont] = useState(getCodeFontFamily);
-  // The UI face measures the origin notes (`measureUiText`); a host font
-  // change re-keys the layout like the code font does.
-  const [uiFont, setUiFont] = useState(getUiFontFamily);
   const [themeKind, setThemeKind] = useState(resolveThemeKind);
   ensurePaletteStyle();
 
@@ -1208,7 +1208,6 @@ export default function ProofTreeView({
   useEffect(() => {
     const sync = () => {
       setCodeFont(refreshCodeFontFamily());
-      setUiFont(refreshUiFontFamily());
       setThemeKind(resolveThemeKind());
     };
     return observeThemeChange(sync);
@@ -1583,7 +1582,6 @@ export default function ProofTreeView({
     [
       narratedNodes,
       codeFont,
-      uiFont,
       reflow,
       forcedReflow,
       commentMode,
@@ -3616,6 +3614,9 @@ export default function ProofTreeView({
       prev.band === v.band && prev.strip === v.strip ? prev : v,
     );
 
+  // The one left edge: the signature header's text and the resting trunk.
+  const restLeft = Math.max(COMPACT_LEFT, leftInset);
+
   const PAD_X = viewport.w;
   const PAD_Y = viewport.h;
 
@@ -3973,13 +3974,13 @@ export default function ProofTreeView({
         : null,
     [declHeader, declHeaderStart, declHeaderBodyStop],
   );
-  // Without the chevron the right padding is the left's, so that is the room
+  // Without the chevron the right padding is `HDR_PAD_X`; that is the room
   // the whole signature is asked to fit (1px slack for canvas-vs-DOM rounding).
   const hdrFullFits =
     hdrFull !== null &&
     !scopeId &&
     hdrW > 0 &&
-    measureText(hdrFull.text, NODE_FONT_PX) <= hdrW - 2 * HDR_PAD_X - 1;
+    measureText(hdrFull.text, NODE_FONT_PX) <= hdrW - restLeft - HDR_PAD_X - 1;
   // The `▾` is drawn only where something is hidden — or to close the open
   // signature.
   const hdrChevron = hdrOpen || !hdrFullFits;
@@ -4069,7 +4070,7 @@ export default function ProofTreeView({
     cancelFollow(followAnim.current);
     el.scrollLeft = clampScroll(
       compact
-        ? (MARGIN.left + PAD_X - COMPACT_LEFT) * zoom
+        ? (MARGIN.left + PAD_X) * zoom - restLeft
         : (MARGIN.left + PAD_X + root.x) * zoom - viewport.w / 2,
       maxX,
     );
@@ -4082,17 +4083,20 @@ export default function ProofTreeView({
     );
     centeredOn.current = { proofKey, viewKey };
 
-    padRef.current = { w: viewport.w, h: viewport.h };
-  }, [viewport, nodes, proofKey, viewKey, zoom, PAD_X, PAD_Y, compact]);
+    padRef.current = { w: viewport.w, h: viewport.h, left: restLeft };
+  }, [viewport, nodes, proofKey, viewKey, zoom, PAD_X, PAD_Y, compact, restLeft]);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el || viewport.w === 0) return;
     const prev = padRef.current;
-    padRef.current = { w: viewport.w, h: viewport.h };
+    padRef.current = { w: viewport.w, h: viewport.h, left: restLeft };
 
     if (!prev || centeredOn.current === null) return;
-    const dx = (viewport.w - prev.w) * zoom;
+    // The rest edge moving (the widget measures the host's inset after its
+    // first layout) carries a compact tree with it, as a resize does.
+    const dx =
+      (viewport.w - prev.w) * zoom - (compact ? restLeft - prev.left : 0);
     const dy = (viewport.h - prev.h) * zoom;
     if (dx === 0 && dy === 0) return;
     el.scrollLeft = clampScroll(
@@ -4103,7 +4107,7 @@ export default function ProofTreeView({
       el.scrollTop + dy,
       el.scrollHeight - el.clientHeight,
     );
-  }, [viewport, zoom]);
+  }, [viewport, zoom, compact, restLeft]);
 
   const galleryTarget = useMemo(() => {
     if (!gallery || hlKey === "" || hlDismissed || !highlightPos) return null;
@@ -4164,6 +4168,7 @@ export default function ProofTreeView({
       PAD_X,
       PAD_Y,
       compact,
+      restLeft,
       upToCursor ? FOLLOW_TOP_FRAC : undefined,
     );
     if (left === el.scrollLeft && top === el.scrollTop) return;
@@ -4177,6 +4182,7 @@ export default function ProofTreeView({
     PAD_X,
     PAD_Y,
     compact,
+    restLeft,
     upToCursor,
   ]);
 
@@ -4189,10 +4195,10 @@ export default function ProofTreeView({
     const node = placed.get(seek.id);
     if (!node) return;
     sought.current = seek;
-    const { left, top } = inViewScroll(el, node, zoom, PAD_X, PAD_Y, compact);
+    const { left, top } = inViewScroll(el, node, zoom, PAD_X, PAD_Y, compact, restLeft);
     if (left !== el.scrollLeft || top !== el.scrollTop)
       animateScroll(followAnim.current, el, left, top);
-  }, [seek, placed, zoom, PAD_X, PAD_Y, compact]);
+  }, [seek, placed, zoom, PAD_X, PAD_Y, compact, restLeft]);
 
   // Focus goes back to the frame when an overlay a KEY opened (the `⋯` menu,
   // F2's editor) closes — else it falls to the page and the arrows are lost.
@@ -4519,7 +4525,8 @@ export default function ProofTreeView({
       const sx = (x: number) => (MARGIN.left + PAD_X + x) * zoom - el.scrollLeft;
       const sy = (y: number) => (MARGIN.top + PAD_Y + y) * zoom - el.scrollTop;
       const leftOf = (n: (typeof nodes)[number]) => n.x - n.data.w / 2;
-      const l = Math.max(0, sx(Math.min(...nodes.map(leftOf))));
+      const left = sx(Math.min(...nodes.map(leftOf)));
+      const l = Math.max(0, left);
       const r = Math.min(
         vw,
         sx(Math.max(...nodes.map((n) => leftOf(n) + n.data.w))),
@@ -4530,7 +4537,9 @@ export default function ProofTreeView({
         vh,
         sy(Math.max(...nodes.map((n) => n.y + inkExtent(n.data).down))),
       );
-      if (r > l) px = (l + r) / 2;
+      // A compact tree hangs from its LEFT edge, in line with the theorem:
+      // while that edge is in view it stays put and the tree grows rightward.
+      if (r > l) px = compact && left >= 0 ? left : (l + r) / 2;
       if (b > t) py = top >= 0 ? top : (t + b) / 2;
     }
     zoomAt(zoom * factor, px, py);
@@ -4552,11 +4561,17 @@ export default function ProofTreeView({
     const minLeft = Math.min(...nodes.map(leftOf));
     const maxRight = Math.max(...nodes.map((n) => leftOf(n) + effW(n)));
     const topY = Math.min(...nodes.map((n) => n.y - inkExtent(n.data).up));
-    const contentW = maxRight - minLeft + 2 * MARGIN.left;
-    const z = clampZoom(el.clientWidth / contentW);
-    const cx = (minLeft + maxRight) / 2;
+    // Compact trees keep the left edge they share with the theorem line.
+    const z = clampZoom(
+      compact
+        ? (el.clientWidth - restLeft - COMPACT_LEFT) / (maxRight - minLeft)
+        : el.clientWidth / (maxRight - minLeft + 2 * MARGIN.left),
+    );
     pendingScrollRef.current = {
-      left: (MARGIN.left + PAD_X + cx) * z - el.clientWidth / 2,
+      left: compact
+        ? (MARGIN.left + PAD_X + minLeft) * z - restLeft
+        : (MARGIN.left + PAD_X + (minLeft + maxRight) / 2) * z -
+          el.clientWidth / 2,
       top: (MARGIN.top + PAD_Y + topY) * z - 24,
     };
     setZoom(z);
@@ -4665,7 +4680,7 @@ export default function ProofTreeView({
   // shrinks (it is scaled by `zoom`), so it is floored at the rail's and the
   // strip's screen height. Only the area below the content grows — never a
   // shift of anything drawn, and never a change of `scrollTop`.
-  const padBottom = Math.max(PAD_Y, Math.ceil((RAIL_CLEAR + band.strip) / zoom));
+  const padBottom = Math.max(PAD_Y, Math.ceil((RAIL_CLEAR + (restart ? RAIL_RESTART_CLEAR : 0) + band.strip) / zoom));
   const svgH = extent.height + MARGIN.top + MARGIN.bottom + PAD_Y + padBottom;
 
   type SelVerb = { doc: SelVerbDocKey } & (
@@ -5545,7 +5560,7 @@ export default function ProofTreeView({
       const el = scrollRef.current;
       const pn = placed.get(id);
       if (!el || !pn || PAD_X === 0 || PAD_Y === 0) return;
-      const { left, top } = inViewScroll(el, pn, zoom, PAD_X, PAD_Y, compact);
+      const { left, top } = inViewScroll(el, pn, zoom, PAD_X, PAD_Y, compact, restLeft);
       if (left !== el.scrollLeft || top !== el.scrollTop)
         animateScroll(followAnim.current, el, left, top);
     };
@@ -5791,13 +5806,13 @@ export default function ProofTreeView({
             // lane is the ordinary padding.
             ...(hdrOpen
               ? {
-                  padding: `6px ${HDR_BTN_LANE}px 6px ${HDR_PAD_X}px`,
+                  padding: `6px ${HDR_BTN_LANE}px 6px ${restLeft}px`,
                   maxHeight: "60%",
                   overflowY: "auto",
                   zIndex: Z.signature,
                 }
               : {
-                  padding: `6px ${hdrChevron ? HDR_BTN_LANE : HDR_PAD_X}px 6px ${HDR_PAD_X}px`,
+                  padding: `6px ${hdrChevron ? HDR_BTN_LANE : HDR_PAD_X}px 6px ${restLeft}px`,
                   overflow: "hidden",
                 }),
           }}
@@ -6014,10 +6029,12 @@ export default function ProofTreeView({
         onExpandAll={expandAll}
         onCollapseAll={collapseAll}
         onFit={fitWidth}
+        restart={restart}
       />
 
       <StatusBar
         onPlace={setBandIfChanged}
+        leftPad={restLeft - BAR_ICON_PAD - 1}
         upToEnabled={upToEnabled}
         reading={readingState}
         onReadingChange={applyReading}
@@ -6077,7 +6094,6 @@ export default function ProofTreeView({
         onHelpOpenChange={setHelpOpen}
         caps={caps}
         fontFamily={codeFont}
-        restart={restart}
         status={
           baseNodes.length === 0
             ? null
@@ -6274,6 +6290,7 @@ export default function ProofTreeView({
           style={{ position: "absolute", left: 0, top: 0 }}
         >
           <SquigglePatterns />
+          <WipPattern />
           <g
             transform={`translate(${MARGIN.left + PAD_X},${MARGIN.top + PAD_Y})`}
           >
@@ -8036,6 +8053,23 @@ export default function ProofTreeView({
                     />
                   )}
 
+                  {/* A `sorry` STEP wears the construction stripes, as the
+                      `sorry` chip that writes it does (wipStripes.tsx). */}
+                  {node.data.type === "tactic" &&
+                    !isMarker &&
+                    isWipLabel(node.data.label) &&
+                    !hideForEdit && (
+                      <rect
+                        x={-w / 2}
+                        y={boxTop}
+                        width={w}
+                        height={h}
+                        rx={boxRx}
+                        fill={WIP_FILL}
+                        pointerEvents="none"
+                      />
+                    )}
+
                   {/* The KEYBOARD RING: the box grown by 3 (5 on a GHOST,
                       whose dashed border a ring 1px off read as one mixed
                       dotted line), in the focus ink, drawn only while the
@@ -8275,6 +8309,11 @@ export default function ProofTreeView({
                       // harness's root centres its text; SVG ignored it).
                       textAlign: "left",
                       visibility: hideForEdit ? "hidden" : undefined,
+                      // On the stripes the word takes the text ink, not the
+                      // token's red (wipStripes.tsx).
+                      ...(node.data.type === "tactic" && !isMarker && isWipLabel(node.data.label)
+                        ? { "--ptw-tok-sorry": NODE_TEXT }
+                        : null),
                     }}
                   >
                   {taggedLines ? (
@@ -8812,7 +8851,7 @@ export default function ProofTreeView({
                                   height={FRONTIER_H}
                                   fontSize={10}
                                   color={SORRY_FILL}
-
+                                  look="stripes"
                                   onPick={chipSorry}
                                 />
                                 )}
@@ -8829,6 +8868,7 @@ export default function ProofTreeView({
                                 height={FRONTIER_H}
                                 fontSize={10}
                                 color={NODE_STYLES.tactic.stroke}
+                                look="fill"
                                 onPick={chipCalc}
                               />
                             )}
@@ -8846,6 +8886,7 @@ export default function ProofTreeView({
                                 height={FRONTIER_H}
                                 fontSize={10}
                                 color={NODE_STYLES.tactic.stroke}
+                                look="fill"
                                 onPick={chipStep}
                               />
                             )}
@@ -8946,18 +8987,23 @@ export default function ProofTreeView({
                     </rect>
                   )}
                   {nubShown && !hideForEdit && (
-                    <rect
-                      pointerEvents="none"
-                      x={-w / 2 - nubW / 2}
-                      y={boxTop - BADGE_H / 2}
-                      width={nubW}
-                      height={BADGE_H}
-                      rx={CHROME_RADIUS}
-                      fill="none"
-                      stroke={SEQ_STROKE}
-                      strokeDasharray="2 2"
-                      opacity={STUB_OPACITY}
-                    />
+                    <g pointerEvents="none">
+                      {/* Opaque, as a placed tab is: the box's own corner must
+                          not show through the dashes. */}
+                      <rect
+                        x={-w / 2 - nubW / 2}
+                        y={boxTop - BADGE_H / 2}
+                        width={nubW}
+                        height={BADGE_H}
+                        rx={CHROME_RADIUS}
+                        fill="var(--ptw-surface)"
+                      />
+                      <path
+                        d={markOfferPath(-w / 2, boxTop, nubW, CHROME_RADIUS)}
+                        fill="none"
+                        stroke={SEQ_STROKE}
+                      />
+                    </g>
                   )}
 
                   {/* THE `⋯` MENU, portalled into the frame (HTML, above the

@@ -1,5 +1,5 @@
 // The status band: VS Code's status bar docked on the frame's bottom edge — settings (layout, context,
-// comments) and Reading on the left, the status readout, marks, the diagnostics count, `?` and Restart File
+// comments) and Reading on the left, the status readout, marks, the diagnostics count, `?`
 // on the right — its compaction ladder, and its panels.
 import {
   Fragment,
@@ -25,9 +25,6 @@ import {
   STATUSBAR_BG,
   STATUSBAR_BORDER,
   STATUSBAR_FG,
-  STATUSBAR_ON,
-  STATUSBAR_WARN_BG,
-  STATUSBAR_WARN_FG,
 } from "./theme";
 import {
   COMMENT_MODES,
@@ -45,7 +42,6 @@ import {
   type BarForm,
   type BarValueItem,
   DIAG_STRIP_GAP,
-  HOST_BUTTON_HIDE_CSS,
   STATUS_GAP,
   STATUS_PAD_X,
   type StatusInfo,
@@ -96,48 +92,9 @@ export interface BandPlace {
   strip: number;
 }
 
-/** RESTART FILE (2026-10-05), the band's rightmost item: what the infoview's
- own button did — `ec.api.restartFile(uri)` — plus what the widget knows.
- Widget-only: the harness (`?restart-stub`) and the static viewer pass none,
- and then there is no item and the host's button (where there is one) is left
- alone. */
-export interface RestartInfo {
-  onRestart: () => void;
-  /** Lean is elaborating this file (`$/lean/fileProgress` with ranges still
-   processing), or a restart was clicked and its payload has not arrived:
-   the icon spins. */
-  busy: boolean;
-  /** Lean said "Imports are out of date and must be rebuilt": the item turns
-   PROMINENT — VS Code's warning item, icon + "Restart File". */
-  outdated: boolean;
-}
-
-/* THE HOST BUTTON IS HIDDEN while ANY view that carries Restart File is
-mounted (the render matrix mounts many) and comes back with the last: one
-`<style>`, counted. A rule, not a DOM write to the host's element, so a host
-that re-renders its button re-hides it for free. */
-let hostRuleUsers = 0;
-let hostRuleEl: HTMLStyleElement | null = null;
-function useHostButtonHidden(active: boolean) {
-  useEffect(() => {
-    if (!active || typeof document === "undefined") return;
-    if (hostRuleUsers++ === 0) {
-      hostRuleEl = document.createElement("style");
-      hostRuleEl.setAttribute("data-ptw-host-button", "");
-      hostRuleEl.textContent = HOST_BUTTON_HIDE_CSS;
-      document.head.appendChild(hostRuleEl);
-    }
-    return () => {
-      if (--hostRuleUsers === 0) {
-        hostRuleEl?.remove();
-        hostRuleEl = null;
-      }
-    };
-  }, [active]);
-}
-
 export function StatusBar({
   onPlace,
+  leftPad,
   upToEnabled,
   reading,
   onReadingChange,
@@ -182,10 +139,12 @@ export function StatusBar({
   onHelpOpenChange,
   caps,
   fontFamily,
-  restart,
 }: {
   /** The band's height and the open message strip's (see `fit`). */
   onPlace: (p: BandPlace) => void;
+  /** The band's left padding: the first icon's ink stands on the left edge
+   the theorem line and the tree share. */
+  leftPad: number;
   /** Whether the editor cursor exists (`up to cursor` needs it). */
   upToEnabled: boolean;
   /** The reading options as they stand, and the one way to change one
@@ -240,8 +199,6 @@ export function StatusBar({
   onHelpOpenChange: (v: boolean) => void;
   caps: Caps;
   fontFamily: string;
-  /** Restart File, where the host can restart (the widget); absent, no item. */
-  restart?: RestartInfo;
 }) {
   // Where the open panel hangs from: the x its own item reported. Held here
   // rather than in `barOpen` because it is geometry, not view state — and the
@@ -375,12 +332,11 @@ export function StatusBar({
       name: "Marks",
       glyph: bandIcon("band.marks"),
       value: tourValue,
-      // Every value it could show: the widest is what the row reserves, so
-      // stepping from 2/5 to 3/5 moves nothing to its right.
+      // Every value it could show. Its group is anchored on the right, so
+      // stepping from 9/12 to 10/12 leaves `‹ ›` where the pointer is.
       values: ["–/99", "99/99", "off"],
-      // The OFF value dims, exactly as `Width: full` does, instead of
-      // reading as a place in a reading that is not happening.
-      dim: marksOff,
+      // NOT dimmed (2026-12-22): it is a button, and dim is for what cannot
+      // be clicked. `off` says the state in words.
       // Every title opens `Marks: <value> — `, so the name the VALUE form
       // drops is the first thing its tip says.
       title: marksOff
@@ -396,6 +352,7 @@ export function StatusBar({
       after: (
         <>
           <BarButton
+            iconOnly
             // The pager's codicon chevrons, in the same fixed glyph box as
             // every other mark, so nothing the row measured moves.
             label={
@@ -412,6 +369,7 @@ export function StatusBar({
             onClick={() => onTourStep(-1)}
           />
           <BarButton
+            iconOnly
             label={
               <GlyphBox>
                 <Codicon name={ICON["marks.next"]} />
@@ -454,14 +412,18 @@ export function StatusBar({
     chromeW   the word form with an EMPTY value — padding, icon, gap, i.e.
               everything the value is not
     namedW    the same for the named form (the name and its colon too)
-    resv      the widest that item's value could ever be, over EVERY value
+    resvW     the widest that item's value could ever be, over EVERY value
               it can take (`outline` vs `tracks`, `intro`, `narrate`, `–/99`; none for Reading)
     glyphW    the glyph form
     helpW     `?`
 
-  `resv` is also what the real row RESERVES for each value in the word form,
-  so a value item never changes width when its value changes: `used` → `intro`
-  moves nothing to its right (the glyph box is a fixed width too).
+  `resvW` DECIDES THE STAGE AND IS NEVER DRAWN (2026-12-22): counting every
+  item at its widest means changing a value can never change which items keep
+  their words. The drawn item is as wide as its own value, so its fill hugs the
+  word; changing a setting shifts the items after it by the difference, and
+  never the item itself, its panel, or anything in the other group. (It used to
+  be reserved inside the item, which lit empty space and spaced the row
+  unevenly.)
 
   It CANNOT OSCILLATE: every measured width is independent of the stage (the
   chrome ghosts carry no value, the glyph boxes are fixed, `resv` is over the
@@ -469,15 +431,14 @@ export function StatusBar({
   content — so neither input moves when the output flips. No hysteresis. */
   const [words, setWords] = useState(99);
   const [named, setNamed] = useState(99);
-  // Restart File hides the host's own button while this band carries it.
-  useHostButtonHidden(!!restart);
   // Reached through a ref so `fit` (a stable callback) need not re-create
   // on every render of the parent; written in an effect, never in render.
   const onPlaceRef = useRef(onPlace);
-  useEffect(() => {
+  const leftPadRef = useRef(leftPad);
+  useLayoutEffect(() => {
     onPlaceRef.current = onPlace;
+    leftPadRef.current = leftPad;
   });
-  const [resv, setResv] = useState<Readonly<Record<string, number>>>({});
   const cardRef = useRef<HTMLDivElement | null>(null);
   const ghostRef = useRef<HTMLDivElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
@@ -498,8 +459,7 @@ export function StatusBar({
     if (!host) return;
     const frame = host.clientWidth;
 
-    const chrome = 2 * STATUS_PAD_X;
-    const lane = frame - chrome;
+    const lane = frame - leftPadRef.current - STATUS_PAD_X;
     if (lane <= 0) return;
 
     const pick = (k: string) =>
@@ -527,16 +487,6 @@ export function StatusBar({
     // The short form exists only where the readout carries a name (no
     // signature header); without one the readout IS its short form.
     const statusShortW = wide(pick("status-short")) || statusW;
-    // Restart File, where there is one: its width depends on whether it is
-    // prominent (out-of-date imports), never on the stage.
-    const restartW = wide(pick("restart"));
-
-    setResv((prev) =>
-      Object.keys(prev).length === n &&
-      ids.every((id, i) => prev[id] === resvW[i])
-        ? prev
-        : Object.fromEntries(ids.map((id, i) => [id, resvW[i]])),
-    );
 
     // Item `i`'s width at a stage: the first `named` items wear the named
     // form (`[icon] Layout: outline`), the first `words` the word form
@@ -569,7 +519,6 @@ export function StatusBar({
       if (tIdx >= 0) right.push(itemW(tIdx, words, named));
       if (dw > 0) right.push(dw);
       right.push(helpW);
-      if (restartW > 0) right.push(restartW);
       return { l: rowW(left), r: rowW(right) };
     };
     // Whether a stage fits: both groups on the one row, at least
@@ -602,11 +551,9 @@ export function StatusBar({
     setWords(got);
     // Names only on top of a row whose every value already fits: they are
     // the first thing to go, before any value does.
-    let gotNamed = 0;
-    if (got === n) {
-      gotNamed = n;
-      while (gotNamed > 0 && !fitsWith(n, dw, swLadder, gotNamed)) gotNamed--;
-    }
+    // ALL OR NOTHING (owner, 2026-12-22): a row where Layout and Context
+    // wore `Name:` and Comments did not read as two kinds of item.
+    const gotNamed = got === n && fitsWith(n, dw, swLadder, n) ? n : 0;
     setNamed(gotNamed);
     /* THE STATUS READOUT IS THE LAST ITEM TO GO. It is state, not a setting,
     so it keeps its place until the settings have compacted as far as they
@@ -648,14 +595,7 @@ export function StatusBar({
     const valueSpan = (
       <span
         style={{
-          display: "inline-block",
-          // Left-set against its icon: `[icon] outline` is one phrase.
-          textAlign: "left",
-          width: value === "" ? 0 : resv[it.id] || undefined,
           opacity: it.dim ? DIM_OPACITY : 1,
-          // Something in its panel is ON: the value wears the band's emphasis
-          // ink (it replaced the dot, 2026-10-04). Paint only.
-          color: it.on ? STATUSBAR_ON : undefined,
         }}
       >
         {shown}
@@ -664,17 +604,12 @@ export function StatusBar({
     const menu = (
       <BarMenu
         key={it.id}
+        iconOnly={form === "glyph"}
         label={
           it.words ? (
             // A menu with no value (Reading): the whole label is what wears
             // the emphasis.
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                color: it.on ? STATUSBAR_ON : undefined,
-              }}
-            >
+            <span style={{ display: "inline-flex", alignItems: "center" }}>
               {form === "glyph" ? it.glyph : it.words}
             </span>
           ) : form === "full" || form === "named" ? (
@@ -683,18 +618,13 @@ export function StatusBar({
             >
               {it.glyph}
               {form === "named" && it.name ? (
-                <span style={{ opacity: DIM_OPACITY }}>{it.name}:</span>
+                // Full ink: dim is for what cannot be clicked (2026-12-22).
+                <span>{it.name}:</span>
               ) : null}
               {valueSpan}
             </span>
           ) : (
-            <span
-              style={{
-                display: "inline-flex",
-                color: it.on ? STATUSBAR_ON : undefined,
-              }}
-            >
-              {it.glyph}
+            <span style={{ display: "inline-flex" }}>{it.glyph}
             </span>
           )
         }
@@ -702,6 +632,9 @@ export function StatusBar({
         // LIT WHILE ITS PANEL IS OPEN (2026-09-22), as `?` always was: the
         // item the panel hangs from says so — and nothing else lights it.
         accent={barOpen === it.id}
+        // Something in its panel is on: a toggled button (2026-12-22; it was
+        // the link blue on the value, which read as a link).
+        on={it.on}
         open={barOpen === it.id}
         onToggle={(x) => toggle(it.id, x)}
         onAlt={it.onAlt}
@@ -714,9 +647,9 @@ export function StatusBar({
         style={{
           display: "inline-flex",
           alignItems: "center",
-          gap: STATUS_GAP,
         }}
       >
+        {/* No gap: the item and its `‹ ›` are one control. */}
         {menu}
         {it.after}
       </span>
@@ -729,6 +662,7 @@ export function StatusBar({
   // GHOST measures it on its own (`helpW`).
   const helpBtn = (
     <BarButton
+      iconOnly
       label={
         <GlyphBox>
           <Codicon name={ICON["band.help"]} />
@@ -761,52 +695,14 @@ export function StatusBar({
     </>
   );
 
-  /* RESTART FILE (2026-10-05), the band's RIGHTMOST item — where the host's
-  own button stood, which the band now hides. At rest an icon (codicon
-  `debug-restart`, VS Code's Restart); while Lean elaborates the file, or
-  after a click until the next payload, the spinner (`loading`, VS Code's
-  `~spin`); where Lean says the imports are out of date it turns PROMINENT —
-  VS Code's warning item, icon + "Restart File" — since that is the one state
-  in which nothing else will help. A real `<button>`, so a tab stop. Drawn
-  as-is in the ghost (`data-g="restart"`). */
-  const restartBtn = restart ? (
-    <BarButton
-      label={
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-          <GlyphBox>
-            <span
-              data-ptw-spin={restart.busy ? "" : undefined}
-              style={{ display: "inline-flex", transformOrigin: "50% 50%" }}
-            >
-              <Codicon name={restart.busy ? ICON.busy : ICON["band.restart"]} />
-            </span>
-          </GlyphBox>
-          {restart.outdated ? "Restart File" : null}
-        </span>
-      }
-      title={
-        restart.outdated
-          ? "Restart File — this file's imports are out of date and must be rebuilt; restarts it, rebuilding all of its outdated dependencies"
-          : restart.busy
-            ? "Restart File — Lean is working on this file; restarts it, rebuilding all of its outdated dependencies"
-            : "Restart File — restarts this file, rebuilding all of its outdated dependencies"
-      }
-      style={
-        restart.outdated
-          ? { background: STATUSBAR_WARN_BG, color: STATUSBAR_WARN_FG }
-          : undefined
-      }
-      onClick={() => restart.onRestart()}
-    />
-  ) : null;
 
   return (
     // THE STATUS BAND (2026-10-04): VS Code's status bar, docked on the
     // frame's bottom edge, edge to edge, opaque, no radius, no shadow, and
-    // since 2026-10-05 VS Code's 22px with its top border drawn inside (an
+    // since 2026-10-05 one fixed row (`BAR_H`) with its top border drawn inside (an
     // inset shadow, as the workbench overlays `statusBar.border`). The
     // tree's frame ends above it (the view gives up `band`), so nothing
-    // paints under it. Restart File is its own rightmost item.
+    // paints under it. Restart File lives on the rail (2026-12-22).
     <div
       ref={cardRef}
       data-ptw-band=""
@@ -838,7 +734,8 @@ export function StatusBar({
         style={{
           ...ROW_STYLE,
           height: BAR_H,
-          padding: `0 ${STATUS_PAD_X}px`,
+          // The top border is drawn inside, so the row centres below it.
+          padding: `1px ${STATUS_PAD_X}px 0 ${leftPad}px`,
         }}
       >
         {/* LEFT, left-aligned: how the tree is drawn, then what you are asked
@@ -847,7 +744,7 @@ export function StatusBar({
 
         {/* RIGHT, right-aligned and so FLUSH against the band's end whatever
             the left group carries: the readout and the marks at its left end
-            (their arrival moves nothing), the count, `?`, Restart File. */}
+            (their arrival moves nothing), the count, `?`. */}
         <div style={{ ...GROUP_STYLE, marginLeft: "auto" }}>
           {statusForm > 0 && status && (
             <StatusReadout info={statusForm === 2 ? status : { ...status, name: "" }} />
@@ -859,7 +756,6 @@ export function StatusBar({
             </div>
           )}
           {helpBtn}
-          {restartBtn}
         </div>
       </div>
 
@@ -910,7 +806,7 @@ export function StatusBar({
           </span>
         ))}
         {/* Every value each item could show, bare: the widest is what the
-            real row RESERVES, so changing a setting moves nothing. */}
+            stage is decided on (`resvW`). */}
         {valueItems.flatMap((it) =>
           it.values.map((v) => (
             <span key={`v:${it.id}-${v}`} data-g={`v:${it.id}`}>
@@ -923,11 +819,6 @@ export function StatusBar({
         <span data-g="help" style={{ display: "inline-flex" }}>
           {helpBtn}
         </span>
-        {restartBtn && (
-          <span data-g="restart" style={{ display: "inline-flex" }}>
-            {restartBtn}
-          </span>
-        )}
         {/* The status readout as it will be drawn, in both forms: its actual
             text, so the strip never reserves more than it shows. */}
         {status && (

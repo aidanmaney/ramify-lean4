@@ -2,7 +2,7 @@
 // WCAG contrast of every TEXT ink the view paints, resolved from theme.ts's
 // own PALETTE_CSS recipes (var() fallbacks, `color-mix(in srgb …)`, hex)
 // over VS Code's Light Modern (bg #ffffff, fg #3b3b3b) and Dark Modern
-// (bg #1f1f1f, fg #cccccc) — the editor's bg/fg ONLY, so every other host
+// (bg #1f1f1f, fg #cccccc) and Dark High Contrast — the editor's bg/fg ONLY, so every other host
 // variable is absent and its fallback recipe is what is measured (the
 // harness, the static viewer, the playground, a host that sets less).
 //
@@ -21,6 +21,12 @@ const all = process.argv.includes("--all");
 // ---- the opacities, read off theme.ts so the table cannot drift ----
 const num = (name) => Number(new RegExp(`export const ${name} = ([0-9.]+)`).exec(src)[1]);
 const DIM = num("DIM_OPACITY");
+// The construction stripes a `sorry` wears: its word sits on the bands too.
+const WIP = Number(
+  /export const WIP_OPACITY = ([0-9.]+)/.exec(
+    fs.readFileSync(path.join(here, "../src/wipStripes.tsx"), "utf8"),
+  )[1],
+);
 
 // ---- the palette ----
 const css = /const PALETTE_CSS = `([\s\S]*?)`;/.exec(src)[1].replace(/\/\*[\s\S]*?\*\//g, "");
@@ -117,6 +123,7 @@ const ratio = (x, y) => {
 const THEMES = {
   "Light Modern": { blocks: [BASE], host: { "--vscode-editor-background": "#ffffff", "--vscode-editor-foreground": "#3b3b3b" } },
   "Dark Modern": { blocks: [BASE, DARK], host: { "--vscode-editor-background": "#1f1f1f", "--vscode-editor-foreground": "#cccccc" } },
+  "High Contrast": { blocks: [BASE, DARK], host: { "--vscode-editor-background": "#000000", "--vscode-editor-foreground": "#ffffff" } },
 };
 
 // Grounds: an SVG/HTML surface, resolved to an opaque colour over the page.
@@ -126,6 +133,7 @@ const GROUNDS = {
   "goal fill": ["--ptw-node-goal-fill"],
   "folded goal": ["--ptw-node-goal-fill", "--ptw-fold-bg"],
   "tactic fill": ["--ptw-node-tactic-fill"],
+  "sorry stripe": ["--ptw-node-tactic-fill", ["--ptw-warn", WIP]],
   chrome: ["--ptw-chrome-bg"],
   statusbar: ["--ptw-statusbar-bg"],
   menu: ["--ptw-menu-bg"],
@@ -153,7 +161,8 @@ const SITES = [
   ["fold +N", "--ptw-fold-ph", 1, ["folded goal", "goal fill"]],
   ["hop chip ⋯", "--ptw-fold-ph", 1, ["bg"]],
   ["narrated prose", "--ptw-prose", 1, ["surface", "tactic fill"]],
-  ["sorry", "--ptw-tok-sorry", 1, ["tactic fill"]],
+  ["sorry token (inside a longer step)", "--ptw-tok-sorry", 1, ["tactic fill"]],
+  ["sorry step and chip", "--ptw-node-text", 1, ["sorry stripe", "tactic fill"]],
   ["keyword token", "--ptw-tok-keyword", 1, ["tactic fill"]],
   ["comment token", "--ptw-tok-comment", 1, ["tactic fill", "bg"]],
   ["accent text", "--ptw-accent", 1, ["bg"]],
@@ -173,7 +182,7 @@ for (const [tname, th] of Object.entries(THEMES)) {
   for (const b of th.blocks) for (const [k, v] of b) vars.set(k, v);
   const col = (t) => evalColor(`var(${t})`, vars, th.host);
   const page = col("--ptw-bg");
-  const ground = (g) => GROUNDS[g].reduce((acc, t) => over(col(t), acc), page);
+  const ground = (g) => GROUNDS[g].reduce((acc, t) => (Array.isArray(t) ? over(col(t[0]), acc, t[1]) : over(col(t), acc)), page);
   for (const [label, tok, op, gs] of SITES) {
     for (const g of gs) {
       const gr = ground(g);
@@ -185,5 +194,5 @@ for (const [tname, th] of Object.entries(THEMES)) {
   }
 }
 for (const r of rows) console.log(r);
-console.log(`${fails === 0 ? "contrast: every text ink ≥ 4.5:1" : `contrast: ${fails} below 4.5:1`} (${SITES.length} sites × 2 themes)`);
+console.log(`${fails === 0 ? "contrast: every text ink ≥ 4.5:1" : `contrast: ${fails} below 4.5:1`} (${SITES.length} sites × ${Object.keys(THEMES).length} themes)`);
 process.exit(fails ? 1 : 0);

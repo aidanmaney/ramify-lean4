@@ -22,7 +22,6 @@ export const ICON = {
   "band.reading": "eye",
   "band.marks": "bookmark",
   "band.help": "question",
-  "band.restart": "debug-restart",
   // Work in progress: the restart while Lean elaborates, `⁇` while it asks.
   busy: "loading",
 
@@ -100,6 +99,8 @@ export const ICON = {
   "rail.fit": "screen-full",
   "rail.collapseAll": "collapse-all",
   "rail.expandAll": "expand-all",
+  // Restart File, the rail's bottom group (2026-12-22; the band's until then).
+  "rail.restart": "debug-restart",
 
   // Disclosure and paging.
   "header.open": "chevron-down",

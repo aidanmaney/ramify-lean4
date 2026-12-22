@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import {
   parseNdjson,
   stableProofOf,
@@ -374,6 +374,7 @@ function ProofHarness() {
 
   const [cursor, setCursor] = useState(CURSOR_STUB);
   const restartStub = useRestartStub();
+  const bled = useBleedStub();
   const [settingsEcho, setSettingsEcho] = useState<ViewSettings>(SETTINGS_STUB);
   const recordSetting = (id: SettingId, value: string | number | boolean) => {
     record("__settings", { key: `ramify.${SETTING_KEY[id]}`, value });
@@ -443,6 +444,7 @@ function ProofHarness() {
   }
 
   return (
+    <BleedBox bled={bled}>
     <WidgetBoundary resetKey={String(selected)}>
     <ProofTreeView
       hypMarkStyle={HYP_MARK_STUB}
@@ -601,6 +603,7 @@ function ProofHarness() {
 
       {...(CF_STUB ? { cfStub: CF_STUB } : {})}
       {...(restartStub ? { restart: restartStub } : {})}
+      {...(BLEED ? { leftInset: bled ? BLEED.left : 0 } : {})}
       {...(cursor ? { highlightPos: cursor } : {})}
 
       {...(QUERY.get("hdr")
@@ -634,6 +637,7 @@ function ProofHarness() {
       }
     />
     </WidgetBoundary>
+    </BleedBox>
   );
 }
 
@@ -733,6 +737,35 @@ function useRestartStub() {
       setTimeout(() => setBusy(false), 1500);
     },
   };
+}
+
+/** `?bleed=L,R` — the infoview's indentation, stubbed: the view first lays out
+ inside side margins L and R, then bleeds over them with `leftInset` L, as
+ widget.tsx does once it has measured its container. */
+const BLEED = (() => {
+  const v = QUERY.get("bleed")?.split(",").map(Number);
+  return v ? { left: v[0] || 0, right: v[1] || 0 } : null;
+})();
+function useBleedStub() {
+  const [bled, setBled] = useState(false);
+  useEffect(() => {
+    if (!BLEED) return;
+    const t = setTimeout(() => setBled(true), 300);
+    return () => clearTimeout(t);
+  }, []);
+  return bled;
+}
+function BleedBox({ bled, children }: { bled: boolean; children: ReactNode }) {
+  if (!BLEED) return children;
+  return (
+    <div
+      style={
+        bled ? undefined : { marginLeft: BLEED.left, marginRight: BLEED.right }
+      }
+    >
+      {children}
+    </div>
+  );
 }
 
 export default function App() {
