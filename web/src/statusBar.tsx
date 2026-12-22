@@ -25,7 +25,6 @@ import {
   STATUSBAR_BG,
   STATUSBAR_BORDER,
   STATUSBAR_FG,
-  STATUSBAR_ON,
   STATUSBAR_WARN_BG,
   STATUSBAR_WARN_FG,
 } from "./theme";
@@ -650,9 +649,6 @@ export function StatusBar({
           textAlign: "left",
           width: value === "" ? 0 : resv[it.id] || undefined,
           opacity: it.dim ? DIM_OPACITY : 1,
-          // Something in its panel is ON: the value wears the band's emphasis
-          // ink (it replaced the dot, 2026-10-04). Paint only.
-          color: it.on ? STATUSBAR_ON : undefined,
         }}
       >
         {shown}
@@ -665,13 +661,7 @@ export function StatusBar({
           it.words ? (
             // A menu with no value (Reading): the whole label is what wears
             // the emphasis.
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                color: it.on ? STATUSBAR_ON : undefined,
-              }}
-            >
+            <span style={{ display: "inline-flex", alignItems: "center" }}>
               {form === "glyph" ? it.glyph : it.words}
             </span>
           ) : form === "full" || form === "named" ? (
@@ -686,13 +676,7 @@ export function StatusBar({
               {valueSpan}
             </span>
           ) : (
-            <span
-              style={{
-                display: "inline-flex",
-                color: it.on ? STATUSBAR_ON : undefined,
-              }}
-            >
-              {it.glyph}
+            <span style={{ display: "inline-flex" }}>{it.glyph}
             </span>
           )
         }
@@ -700,6 +684,9 @@ export function StatusBar({
         // LIT WHILE ITS PANEL IS OPEN (2026-09-22), as `?` always was: the
         // item the panel hangs from says so — and nothing else lights it.
         accent={barOpen === it.id}
+        // Something in its panel is on: a toggled button (2026-12-22; it was
+        // the link blue on the value, which read as a link).
+        on={it.on}
         open={barOpen === it.id}
         onToggle={(x) => toggle(it.id, x)}
         onAlt={it.onAlt}

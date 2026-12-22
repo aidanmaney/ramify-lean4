@@ -13,6 +13,8 @@ import {
   KEY_BORDER,
   KEY_BOTTOM,
   KEY_FG,
+  STATUSBAR_ON_BG,
+  STATUSBAR_ON_BORDER,
 } from "./theme";
 import { Codicon } from "./codiconView";
 import { focusFirstRow, panelKeys, useRestoreFocus } from "./panelKeys";
@@ -292,6 +294,7 @@ export function BarMenu({
   label,
   title,
   accent,
+  on,
   open,
   onToggle,
   onAlt,
@@ -299,6 +302,9 @@ export function BarMenu({
   label: ReactNode;
   title: string;
   accent?: boolean;
+  /** Something in its panel is on: drawn as a toggled button (a wash and a
+   hairline, the ink unchanged). The hover wash still wins while hovered. */
+  on?: boolean;
   /** Its panel is up (`aria-expanded`). */
   open?: boolean;
   onToggle: (x: number) => void;
@@ -317,6 +323,14 @@ export function BarMenu({
       label={label}
       title={title}
       accent={accent}
+      style={
+        on && !accent
+          ? {
+              background: `var(--ptw-bar-item-bg, ${STATUSBAR_ON_BG})`,
+              boxShadow: `inset 0 0 0 1px ${STATUSBAR_ON_BORDER}`,
+            }
+          : undefined
+      }
       popup="menu"
       expanded={open}
       onClick={(e) => {

@@ -249,6 +249,12 @@ const PALETTE_CSS = `
   --ptw-statusbar-border: var(--ptw-chrome-border);
   --ptw-statusbar-hover: var(--ptw-toolbar-hover);
   --ptw-statusbar-on: var(--vscode-textLink-foreground, var(--ptw-hue-goal));
+  /* An item whose panel has something ON is drawn as VS Code draws a TOGGLED
+     button (the find widget's match-case): \`inputOption.activeBackground\` and
+     \`-activeBorder\`, the item's ink unchanged (owner, 2026-12-22: the link
+     blue read as a link, a third look beside plain and dimmed). */
+  --ptw-statusbar-on-bg: var(--vscode-inputOption-activeBackground, color-mix(in srgb, var(--ptw-hue-goal) 25%, transparent));
+  --ptw-statusbar-on-border: var(--vscode-inputOption-activeBorder, transparent);
   /* A WARNING item (Restart File while imports are out of date, 2026-10-05):
      VS Code's own \`statusBarItem.warningBackground/-Foreground\`. */
   --ptw-statusbar-warn-bg: var(--vscode-statusBarItem-warningBackground, color-mix(in srgb, var(--ptw-warn) 60%, #000000));
@@ -537,6 +543,8 @@ export const STATUSBAR_BG = "var(--ptw-statusbar-bg)";
 export const STATUSBAR_FG = "var(--ptw-statusbar-fg)";
 export const STATUSBAR_BORDER = "var(--ptw-statusbar-border)";
 export const STATUSBAR_ON = "var(--ptw-statusbar-on)";
+export const STATUSBAR_ON_BG = "var(--ptw-statusbar-on-bg)";
+export const STATUSBAR_ON_BORDER = "var(--ptw-statusbar-on-border)";
 export const STATUSBAR_WARN_BG = "var(--ptw-statusbar-warn-bg)";
 export const STATUSBAR_WARN_FG = "var(--ptw-statusbar-warn-fg)";
 export const CHROME_BORDER = "var(--ptw-chrome-border)";
