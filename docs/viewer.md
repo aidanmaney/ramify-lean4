@@ -207,6 +207,15 @@ and the picker lists them under their index groups ("Proofs to read" for the ung
 picking one (`#t=read:<name>`) shows `view.html?embed` in the playground's place
 (the viewer without brand, install link or theme toggle) with "Open in viewer".
 On the landing page a card opens the viewer.
+The index's LOOK is the owner's (his slides, 2026-12-22): Averia Serif Libre
+(`web/public/fonts/`, SIL OFL, its licence beside it, copied into `fonts/`;
+Latin only, so Lean text keeps the code font), big centred titles in one blue
+(`--title`, large text only; `--link` is the same hue at 4.5:1), grey text on
+white, and no boxes, shadows or buttons: each picture's link is a line of
+text under it. The gallery shows THREE cards and a PILE (the next cards'
+pictures lying behind one another, "N more"); pressing the pile deals the
+rest out with their headings. The `piled` class is set by script, so with no
+script every card is there.
 
 The page opens in layout `wide`, context `diff`, one rail zoom step in
 (`initialZoom` 1.25); the reader's own layout, context and comments ride the
