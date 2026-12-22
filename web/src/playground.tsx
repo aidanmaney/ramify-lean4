@@ -398,9 +398,12 @@ const NARROW_PX = 700;
  static viewer's words, viewerLink.ts) and win over these on a reload. */
 const START_VIEW = { layout: "wide", context: "delta" } as const;
 const START_ZOOM = 1.25;
-/** A tree that is already standing (`?start=`) begins one step out, so more
- of it is in the frame it opens in. */
-const STANDING_ZOOM = 1;
+/** A tree that is already standing (`?start=`) begins further out, so the
+ whole of it is in the frame it opens in: Cantor's nine lines in about 640px,
+ what a laptop's window leaves. A phone keeps its text at full size. */
+const STANDING_ZOOM = window.innerWidth < NARROW_PX ? 1 : 0.67;
+/** The room between the frame's top edge and a whole tree's first goal. */
+const ARRIVE_TOP = 14;
 /** The standing start's arrival: how long the view's own arrival is given to
  settle, and the room left under the open goal's slot (the rail and band). */
 const ARRIVE_SETTLE_MS = 700;
@@ -1010,7 +1013,8 @@ function PlaygroundBody({
     return { ...b, proved, proof: { ...b.proof, comments: run.comments } };
   }, [table, run, entry.name]);
 
-  // A STANDING start (`?start=`) arrives with the goal that is still open in
+  // A STANDING start (`?start=`) arrives on its first goal where the whole tree
+  // fits the frame. Otherwise it arrives with the goal that is still open in
   // the frame: its empty tactic box (the slot) is what the page asks the reader to fill,
   // and a tree taller than the frame would open on its top with the slot out
   // of sight. Once, after the first replay is drawn and the view's own
@@ -1024,7 +1028,14 @@ function PlaygroundBody({
       const slot = document.querySelector("[data-ptw-slot]");
       const frame = slot?.closest("[data-ptw-scroll]");
       if (!slot || !frame) return;
-      const over = slot.getBoundingClientRect().bottom + ARRIVE_CLEAR - frame.getBoundingClientRect().bottom;
+      const f = frame.getBoundingClientRect();
+      const boxes = [slot, ...frame.querySelectorAll("[data-node]")].map((e) => e.getBoundingClientRect());
+      const top = Math.min(...boxes.map((b) => b.top));
+      if (Math.max(...boxes.map((b) => b.bottom)) - top + ARRIVE_TOP <= f.height) {
+        frame.scrollTop += top - f.top - ARRIVE_TOP;
+        return;
+      }
+      const over = slot.getBoundingClientRect().bottom + ARRIVE_CLEAR - f.bottom;
       if (over > 0) frame.scrollTop += over;
     }, ARRIVE_SETTLE_MS);
     return () => window.clearTimeout(t);
