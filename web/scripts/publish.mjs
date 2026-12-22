@@ -390,13 +390,13 @@ ${THEME_BOOT}
    round anything. --title is for LARGE text only (3.6:1 on white); --link is
    the same hue darkened to 4.5:1 for text at reading size. */
 @font-face { font-family: "Averia Serif Libre"; src: url(fonts/averia-serif-libre-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-:root { --page-fg: #595959; --line: #b8b8b8; --dim: #6b6b6b; --title: #4285f4; --link: #2a6fe8; --code: #188038; }
+:root { --page-fg: #595959; --line: #d9d9d9; --card-shadow: 0 1px 2px rgba(0,0,0,.10), 0 6px 16px rgba(0,0,0,.10); --card-lift: 0 2px 4px rgba(0,0,0,.12), 0 14px 28px rgba(0,0,0,.16); --dim: #6b6b6b; --title: #4285f4; --link: #2a6fe8; --code: #188038; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --page-fg: #c4c6cb; --line: #50545c; --dim: #a0a4ab; --title: #6ea1f7; --link: #8ab4f8; --code: #6cc487; }
+  :root:not([data-theme="light"]) { --page-fg: #c4c6cb; --line: #3b3f47; --card-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 16px rgba(0,0,0,.45); --card-lift: 0 2px 4px rgba(0,0,0,.55), 0 14px 28px rgba(0,0,0,.6); --dim: #a0a4ab; --title: #6ea1f7; --link: #8ab4f8; --code: #6cc487; }
   :root:not([data-theme="light"]) .lt { display: none; }
   :root:not([data-theme="light"]) .dk { display: block; }
 }
-:root[data-theme="dark"] { --page-fg: #c4c6cb; --line: #50545c; --dim: #a0a4ab; --title: #6ea1f7; --link: #8ab4f8; --code: #6cc487; }
+:root[data-theme="dark"] { --page-fg: #c4c6cb; --line: #3b3f47; --card-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 16px rgba(0,0,0,.45); --card-lift: 0 2px 4px rgba(0,0,0,.55), 0 14px 28px rgba(0,0,0,.6); --dim: #a0a4ab; --title: #6ea1f7; --link: #8ab4f8; --code: #6cc487; }
 :root[data-theme="dark"] .lt { display: none; }
 :root[data-theme="dark"] .dk { display: block; }
 body { margin: 0; font: 17px/1.6 "Averia Serif Libre", Georgia, "Times New Roman", serif; }
@@ -416,18 +416,25 @@ h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 400; color: var(--title);
 .grid.small { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .grid.small .thumb { height: 150px; }
 .card { position: relative; }
-.thumb, .sheet { border: 1px solid var(--line); box-sizing: border-box; background: var(--page-bg); }
+.thumb, .sheet { border: 1px solid var(--line); border-radius: 12px; box-sizing: border-box; background: var(--page-bg); box-shadow: var(--card-shadow); }
+.go .thumb { transition: transform .2s, box-shadow .2s; }
+.go:hover .thumb, .go:focus-visible .thumb { transform: translateY(-3px); box-shadow: var(--card-lift); }
 .pile { display: none; align-self: start; width: 100%; font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-align: center; }
 .piled .more { display: none; }
 .piled .pile { display: block; }
 .piled .grid, .piled .grid.small { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 700px) { .piled .grid, .piled .grid.small { grid-template-columns: repeat(2, 1fr); } }
+/* The pile: the next cards, same size, each a little further right and a
+   little smaller than the one in front, so their rounded edges fan out. */
 .sheets { display: block; position: relative; height: 150px; }
-.sheet { position: absolute; top: 0; bottom: 0; left: 0; overflow: hidden; }
-.sheet:nth-child(1) { right: 0; }
-.sheet:nth-child(2) { right: 9px; }
-.sheet:nth-child(3) { right: 18px; }
-.sheet:nth-child(4) { right: 27px; }
+.sheet { position: absolute; inset: 0 30px 0 0; overflow: hidden; transform-origin: 100% 50%; transition: transform .25s; }
+.sheet:nth-last-child(2) { transform: translateX(11px) scale(.93); }
+.sheet:nth-last-child(3) { transform: translateX(21px) scale(.86); }
+.sheet:nth-last-child(4) { transform: translateX(30px) scale(.79); }
+.pile:hover .sheet:nth-last-child(1), .pile:focus-visible .sheet:nth-last-child(1) { transform: translate(-3px, -3px); }
+.pile:hover .sheet:nth-last-child(2), .pile:focus-visible .sheet:nth-last-child(2) { transform: translateX(14px) scale(.93); }
+.pile:hover .sheet:nth-last-child(3), .pile:focus-visible .sheet:nth-last-child(3) { transform: translateX(27px) scale(.86); }
+.pile:hover .sheet:nth-last-child(4), .pile:focus-visible .sheet:nth-last-child(4) { transform: translateX(39px) scale(.79); }
 .sheet img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .sheet .dk { display: none; }
 .go { display: block; text-decoration: none; }
@@ -445,7 +452,7 @@ h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 400; color: var(--title);
 .dl:hover { color: var(--link); }
 footer { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; color: var(--dim); font-size: 15px; text-align: center; }
 footer a { color: inherit; }
-@media (prefers-reduced-motion: reduce) { .thumb img { transition: none !important; } .go:hover .thumb img { object-position: 50% 0; } }
+@media (prefers-reduced-motion: reduce) { .thumb img, .go .thumb, .sheet { transition: none !important; } .go:hover .thumb img { object-position: 50% 0; } }
 @media (hover: none) { .dl { opacity: 1; } }
 </style>
 </head>

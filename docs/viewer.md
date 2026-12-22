@@ -213,7 +213,7 @@ Latin only, so Lean text keeps the code font), big centred titles in one blue
 (`--title`, large text only; `--link` is the same hue at 4.5:1), grey text on
 white, and no boxes, shadows or buttons: each picture's link is a line of
 text under it. The gallery shows THREE cards and a PILE (the next cards'
-pictures lying behind one another, "N more"); pressing the pile deals the
+pictures as rounded, shadowed cards fanned out behind one another, "N more"); pressing the pile deals the
 rest out with their headings. The `piled` class is set by script, so with no
 script every card is there.
 
