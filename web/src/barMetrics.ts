@@ -305,7 +305,7 @@ export function statusTip(i: StatusInfo): string {
   const acts = [
     p.open ? "open to go to the next open goal" : null,
     p.hidden ? "hidden to expand all" : null,
-    p.below ? "below cursor to draw the whole proof" : null,
+    p.below ? "below cursor to turn up to cursor off" : null,
   ].filter((x): x is string => x !== null);
   return `Status: ${text}${acts.length > 0 ? ` — click ${acts.join(", ")}` : ""}`;
 }
