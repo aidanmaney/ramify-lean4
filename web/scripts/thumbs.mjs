@@ -188,9 +188,9 @@ async function treeShot(page, url, out) {
   await webp(page, await page.screenshot({ clip }), CARD_W, out);
 }
 
-/** The playground's card: the page itself with a proof under way — its own
- `?start=almost` (the theorem's worked proof minus the last line, replayed
- as real text), so the picture is what the landing page's frame opens on. */
+/** The playground's card: the page itself on the theorem's finished proof —
+ `?start=solved` (the worked proof replayed as real text, the whole tree in
+ the frame), which is what the playground opens on. */
 const PG_W = 1200;
 const PG_H = 770;
 async function playgroundShot(page, url, out) {
@@ -257,7 +257,7 @@ try {
     if (playground)
       await shoot(
         playgroundShot,
-        `${base}playground.html?start=almost#t=${encodeURIComponent(playground.theorem)}`,
+        `${base}playground.html?start=solved#t=${encodeURIComponent(playground.theorem)}`,
         path.join(site, "thumbs", `playground-${theme}.webp`),
       );
     for (const c of cards) {

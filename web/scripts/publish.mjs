@@ -344,16 +344,15 @@ function indexPage(entries, hero, pg = null) {
     groups.at(-1).items.push(e);
   }
   // The playground is the hero where there is one, as a PICTURE: the page on
-  // the list's first theorem (Cantor) with its proof all but finished, drawn
-  // by thumbs.mjs. Nothing on the index is live or takes input; the picture
-  // is a link into the full playground, opened in the state it shows
-  // (`?start=almost`). THE PAGE'S WHOLE PROSE is the headline, the two
+  // the list's first theorem (Cantor) with its proof finished, drawn by
+  // thumbs.mjs. Nothing on the index is live or takes input; the picture is a
+  // link into the full playground, which opens on that finished proof. THE PAGE'S WHOLE PROSE is the headline, the two
   // pictures' buttons and the cards' titles. The VS Code picture comes
   // second and goes to the release; the published proofs last, each card
   // opening the viewer.
   const vscode = `<a class="hero" href="${RELEASE_URL}">${pic("hero", `${hero.featured} as a Ramify tree in VS Code`)}<span class="open">Install for VS Code</span></a>`;
   const top = pg
-    ? `<a class="hero" href="playground.html?start=almost">${pic("playground", "The playground: a proof tree with one goal still open")}<span class="open">Open the playground</span></a>
+    ? `<a class="hero" href="playground.html">${pic("playground", "The playground: a finished proof and its tree")}<span class="open">Open the playground</span></a>
 ${vscode}`
     : vscode;
   // THE GALLERY IS SHORT AND ALL SHOWN (owner, 2026-12-22: "less is more …
