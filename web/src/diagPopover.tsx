@@ -34,12 +34,14 @@ export function DiagPopover({
   const { w, h } = dn.data;
   const boxTop = (bandTopH(dn.data) - h) / 2;
   return (
-    <foreignObject
-      x={dn.x - w / 2 + NODE_PAD}
-      y={dn.y + boxTop + h + 4}
-      width={1}
-      height={1}
-      style={{ overflow: "visible", pointerEvents: "none" }}
+    <div
+      style={{
+        position: "absolute",
+        left: dn.x - w / 2 + NODE_PAD,
+        top: dn.y + boxTop + h + 4,
+        pointerEvents: "none",
+        textAlign: "left",
+      }}
     >
       <div
         style={{
@@ -116,6 +118,6 @@ export function DiagPopover({
           );
         })}
       </div>
-    </foreignObject>
+    </div>
   );
 }

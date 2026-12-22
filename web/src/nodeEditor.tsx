@@ -3,6 +3,7 @@
 // unicode abbreviations, the mark tab drawn above it. Its state lives in the
 // view (ProofTreeView.tsx owns `editing` and every handler); this is its
 // paint. Split out of ProofTreeView.tsx.
+import { OverlayInk } from "./overlayInk";
 import {
   LINE_H,
   NODE_FONT_PX,
@@ -211,7 +212,7 @@ export function NodeEditor({
         : Math.max(h, openLines * LINE_H + 2 * NODE_PAD_Y);
 
   // The overlay's border COINCIDES WITH THE BOX'S STROKE — the
-  // foreignObject is the rect grown by EDIT_STROKE/2 on every
+  // overlay is the rect grown by EDIT_STROKE/2 on every
   // side, so the editor's 2px border lands exactly on the drawn
   // outline of the accented box (a stroke is centred on the edge,
   // so its outer edge is at rect ± 1). Placed on the rect itself
@@ -261,12 +262,11 @@ export function NodeEditor({
   const hintFits =
     emptyHint !== null &&
     measureText(emptyHint, editFontPx, !!editing.comment) <= fw - 2 * NODE_PAD;
-  // Gecko CLIPS a foreignObject's content to its box whatever
-  // its `overflow` (Blink and WebKit paint the spill), so the
-  // box grows to hold what hangs below the editor — the
-  // completion list, the empty-commit label — and lets clicks
-  // through where it is empty (pointer-events on the editor's
-  // own div only).
+  // The box grows to hold what hangs below the editor — the
+  // completion list, the empty-commit label (it began as a
+  // foreignObject, whose content Gecko clips to its box) — and
+  // lets clicks through where it is empty (pointer-events on
+  // the editor's own div only).
   const boxW = fw + EDIT_STROKE;
   const boxH = fh + EDIT_STROKE;
   const spillH = completion
@@ -280,13 +280,28 @@ export function NodeEditor({
       ? Math.max(0, measureText(emptyHint, COMMENT_FONT_PX, true) + 24 - boxW)
       : 0;
   return (
-    <g transform={`translate(${en.x},${en.y})`}>
-      <foreignObject
-        x={-w / 2 - EDIT_STROKE / 2}
-        y={overlayY - EDIT_STROKE / 2}
-        width={boxW + spillW}
-        height={boxH + spillH}
-        style={{ overflow: "visible", pointerEvents: "none" }}
+    <div
+      style={{
+        position: "absolute",
+        left: 0,
+        top: 0,
+        // A transform, not left/top: left/top snap the mark tab's svg
+        // island to whole pixels (the node layer's rule).
+        transform: `translate(${en.x}px,${en.y}px)`,
+        width: 0,
+        height: 0,
+        textAlign: "left",
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          left: -w / 2 - EDIT_STROKE / 2,
+          top: overlayY - EDIT_STROKE / 2,
+          width: boxW + spillW,
+          height: boxH + spillH,
+          pointerEvents: "none",
+        }}
       >
         <div
           data-ptw-edit=""
@@ -472,7 +487,7 @@ export function NodeEditor({
               caretColor: EDIT_TEXT,
 
               // EDIT_STROKE is the ACCENTED box's own stroke, and
-              // the foreignObject is grown by half of it on every
+              // the overlay is grown by half of it on every
               // side, so this border lands exactly on the outline
               // the box was drawing.
               border: 0,
@@ -549,7 +564,7 @@ export function NodeEditor({
                 gridArea: EDIT_SPILL_CELL,
                 justifySelf: "start",
                 alignSelf: "start",
-                // The foreignObject starts EDIT_STROKE/2 outside
+                // The overlay starts EDIT_STROKE/2 outside
                 // the rect and the spill row starts at the box's
                 // bottom (boxH = fh + EDIT_STROKE), so these keep
                 // the list where it was: flush with the box's
@@ -628,13 +643,14 @@ export function NodeEditor({
             </div>
           )}
         </div>
-      </foreignObject>
+      </div>
       {/* The node's MARK stays on screen while it is edited:
           the same tab, ABOVE the editor and fully inert, so
           the edit neither hides the mark (which read as it
           being deleted) nor lets it take a click meant for
           the caret. */}
       {editTab && (
+        <OverlayInk>
         <TourTab
           inert
           cx={-w / 2}
@@ -645,7 +661,8 @@ export function NodeEditor({
           on={editing.id === currentStopId}
           font={codeFont}
         />
+        </OverlayInk>
       )}
-    </g>
+    </div>
   );
 }
