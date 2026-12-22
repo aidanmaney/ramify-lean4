@@ -332,6 +332,12 @@ export interface ProofTreeViewProps {
       rail's steps are ×1.25. Default 1. */
   initialZoom?: number;
 
+  /** How far in from the frame's left edge the HOST's own text starts (the
+      infoview's indentation, which the widget's frame bleeds over). The
+      signature header's text and the resting trunk both start there, never
+      nearer the edge than `COMPACT_LEFT`. Default 0. */
+  leftInset?: number;
+
   /** OFF-MAP goals — open goals the host cannot answer past (the
       playground: a state the bake never explored). Each is drawn DASHED and
       at `STUB_OPACITY`, the stub idiom, and its `<title>` says why. Paint

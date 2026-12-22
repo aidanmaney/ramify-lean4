@@ -1599,6 +1599,7 @@ export default function ProofTreeWidget(props: PanelWidgetProps) {
         hoverBar={hoverBar}
         settings={viewSettings}
         restart={restart}
+        leftInset={bleed.left}
       />
       </WidgetBoundary>
     </div>

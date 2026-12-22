@@ -15,6 +15,11 @@ import { NODE_STYLES } from "./theme";
 
 export const MARGIN = { top: 80, right: 90, bottom: 40, left: 90 };
 
+/** Where the compact layouts' trunk RESTS: screen px from the frame's left
+ edge to the root box's, at every zoom. The least it can be — a host whose own
+ text starts further in (the infoview) passes `leftInset`, and then the tree,
+ the signature header and the host's heading share one left edge
+ (2026-12-22). */
 export const COMPACT_LEFT = 16;
 
 /** Where a proof's FIRST ink lands on arrival, in screen px below the frame's
@@ -108,6 +113,7 @@ export function inViewScroll(
   padX: number,
   padY: number,
   compact: boolean,
+  restLeft: number,
   park?: number,
 ): { left: number; top: number } {
   const cx = (MARGIN.left + padX + node.x) * zoom;
@@ -136,7 +142,7 @@ export function inViewScroll(
       leftEdge < el.scrollLeft + pad ||
       leftEdge > el.scrollLeft + el.clientWidth - pad
     )
-      left = clampScroll(leftEdge - COMPACT_LEFT * zoom, maxX);
+      left = clampScroll(leftEdge - restLeft, maxX);
   } else if (
     cx - halfW < el.scrollLeft + pad ||
     cx + halfW > el.scrollLeft + el.clientWidth - pad

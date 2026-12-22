@@ -248,6 +248,7 @@ export default function ProofTreeView({
   closedMarks = false,
   cursorAccent = true,
   initialZoom = 1,
+  leftInset = 0,
   offMapGoalIds = NO_IDS,
   offMapNote = "",
   signatureHeader = true,
@@ -1169,7 +1170,7 @@ export default function ProofTreeView({
   };
   useEffect(() => cancelPendingReveal, []);
 
-  const padRef = useRef<{ w: number; h: number } | null>(null);
+  const padRef = useRef<{ w: number; h: number; left: number } | null>(null);
   const centeredOn = useRef<{ proofKey: string; viewKey: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<Anchor | null>(null);
@@ -3617,6 +3618,9 @@ export default function ProofTreeView({
       prev.band === v.band && prev.strip === v.strip ? prev : v,
     );
 
+  // The one left edge: the signature header's text and the resting trunk.
+  const restLeft = Math.max(COMPACT_LEFT, leftInset);
+
   const PAD_X = viewport.w;
   const PAD_Y = viewport.h;
 
@@ -3974,13 +3978,13 @@ export default function ProofTreeView({
         : null,
     [declHeader, declHeaderStart, declHeaderBodyStop],
   );
-  // Without the chevron the right padding is the left's, so that is the room
+  // Without the chevron the right padding is `HDR_PAD_X`; that is the room
   // the whole signature is asked to fit (1px slack for canvas-vs-DOM rounding).
   const hdrFullFits =
     hdrFull !== null &&
     !scopeId &&
     hdrW > 0 &&
-    measureText(hdrFull.text, NODE_FONT_PX) <= hdrW - 2 * HDR_PAD_X - 1;
+    measureText(hdrFull.text, NODE_FONT_PX) <= hdrW - restLeft - HDR_PAD_X - 1;
   // The `▾` is drawn only where something is hidden — or to close the open
   // signature.
   const hdrChevron = hdrOpen || !hdrFullFits;
@@ -4070,7 +4074,7 @@ export default function ProofTreeView({
     cancelFollow(followAnim.current);
     el.scrollLeft = clampScroll(
       compact
-        ? (MARGIN.left + PAD_X - COMPACT_LEFT) * zoom
+        ? (MARGIN.left + PAD_X) * zoom - restLeft
         : (MARGIN.left + PAD_X + root.x) * zoom - viewport.w / 2,
       maxX,
     );
@@ -4083,17 +4087,20 @@ export default function ProofTreeView({
     );
     centeredOn.current = { proofKey, viewKey };
 
-    padRef.current = { w: viewport.w, h: viewport.h };
-  }, [viewport, nodes, proofKey, viewKey, zoom, PAD_X, PAD_Y, compact]);
+    padRef.current = { w: viewport.w, h: viewport.h, left: restLeft };
+  }, [viewport, nodes, proofKey, viewKey, zoom, PAD_X, PAD_Y, compact, restLeft]);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el || viewport.w === 0) return;
     const prev = padRef.current;
-    padRef.current = { w: viewport.w, h: viewport.h };
+    padRef.current = { w: viewport.w, h: viewport.h, left: restLeft };
 
     if (!prev || centeredOn.current === null) return;
-    const dx = (viewport.w - prev.w) * zoom;
+    // The rest edge moving (the widget measures the host's inset after its
+    // first layout) carries a compact tree with it, as a resize does.
+    const dx =
+      (viewport.w - prev.w) * zoom - (compact ? restLeft - prev.left : 0);
     const dy = (viewport.h - prev.h) * zoom;
     if (dx === 0 && dy === 0) return;
     el.scrollLeft = clampScroll(
@@ -4104,7 +4111,7 @@ export default function ProofTreeView({
       el.scrollTop + dy,
       el.scrollHeight - el.clientHeight,
     );
-  }, [viewport, zoom]);
+  }, [viewport, zoom, compact, restLeft]);
 
   const galleryTarget = useMemo(() => {
     if (!gallery || hlKey === "" || hlDismissed || !highlightPos) return null;
@@ -4165,6 +4172,7 @@ export default function ProofTreeView({
       PAD_X,
       PAD_Y,
       compact,
+      restLeft,
       upToCursor ? FOLLOW_TOP_FRAC : undefined,
     );
     if (left === el.scrollLeft && top === el.scrollTop) return;
@@ -4178,6 +4186,7 @@ export default function ProofTreeView({
     PAD_X,
     PAD_Y,
     compact,
+    restLeft,
     upToCursor,
   ]);
 
@@ -4190,10 +4199,10 @@ export default function ProofTreeView({
     const node = placed.get(seek.id);
     if (!node) return;
     sought.current = seek;
-    const { left, top } = inViewScroll(el, node, zoom, PAD_X, PAD_Y, compact);
+    const { left, top } = inViewScroll(el, node, zoom, PAD_X, PAD_Y, compact, restLeft);
     if (left !== el.scrollLeft || top !== el.scrollTop)
       animateScroll(followAnim.current, el, left, top);
-  }, [seek, placed, zoom, PAD_X, PAD_Y, compact]);
+  }, [seek, placed, zoom, PAD_X, PAD_Y, compact, restLeft]);
 
   // Focus goes back to the frame when an overlay a KEY opened (the `⋯` menu,
   // F2's editor) closes — else it falls to the page and the arrows are lost.
@@ -5546,7 +5555,7 @@ export default function ProofTreeView({
       const el = scrollRef.current;
       const pn = placed.get(id);
       if (!el || !pn || PAD_X === 0 || PAD_Y === 0) return;
-      const { left, top } = inViewScroll(el, pn, zoom, PAD_X, PAD_Y, compact);
+      const { left, top } = inViewScroll(el, pn, zoom, PAD_X, PAD_Y, compact, restLeft);
       if (left !== el.scrollLeft || top !== el.scrollTop)
         animateScroll(followAnim.current, el, left, top);
     };
@@ -5792,13 +5801,13 @@ export default function ProofTreeView({
             // lane is the ordinary padding.
             ...(hdrOpen
               ? {
-                  padding: `6px ${HDR_BTN_LANE}px 6px ${HDR_PAD_X}px`,
+                  padding: `6px ${HDR_BTN_LANE}px 6px ${restLeft}px`,
                   maxHeight: "60%",
                   overflowY: "auto",
                   zIndex: Z.signature,
                 }
               : {
-                  padding: `6px ${hdrChevron ? HDR_BTN_LANE : HDR_PAD_X}px 6px ${HDR_PAD_X}px`,
+                  padding: `6px ${hdrChevron ? HDR_BTN_LANE : HDR_PAD_X}px 6px ${restLeft}px`,
                   overflow: "hidden",
                 }),
           }}
