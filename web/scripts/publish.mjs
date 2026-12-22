@@ -357,7 +357,7 @@ ${vscode}`
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ramify — proofs as trees</title>
+<title>Ramify: a tree-based editor for Lean 4 proofs</title>
 <meta name="description" content="Lean 4 proofs drawn as interactive trees with Ramify.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 ${THEME_BOOT}
@@ -419,7 +419,7 @@ footer a { color: inherit; text-decoration: underline; text-underline-offset: 2p
 <button id="theme" type="button" aria-label="Switch theme" title="Switch theme"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg></button>
 </header>
 <main>
-<h1>A proof tree viewer for Lean 4</h1>
+<h1>Ramify: a tree-based editor for Lean 4 proofs</h1>
 ${top}
 ${body}
 </main>

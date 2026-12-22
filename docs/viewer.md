@@ -196,7 +196,7 @@ so the page opens on a standing tree with one goal left to type for, at zoom
 1 instead of the fresh start's 1.25; a text the reader saved for the theorem
 still wins, and Reset still starts fresh. A standing start also scrolls the
 tree, once, by the least that puts the open goal's next-tactic slot (an empty tactic box with a caret) in
-view. The index's whole prose is a plain headline ("A proof tree viewer for Lean 4"), a button on each
+view. The index's whole prose is a plain headline ("Ramify: a tree-based editor for Lean 4 proofs", the owner's words), a button on each
 of the two pictures and the cards' titles; nothing reads as a sales line. A card's title is its file's own, or the short one
 `demos/site.txt` gives after ` = `. The rest of `demos/playground.txt` sits under `## Warm-ups`
 (a `## Heading` is an `<optgroup>` in the picker). Under the playground's picture comes the VS Code
