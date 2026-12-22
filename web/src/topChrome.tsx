@@ -5,8 +5,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import {
   getCodeFontFamily,
   BADGE_FONT_PX,
-  MARK_TEXT_DY,
-  markPath,
+  BADGE_H,
   HOP_CAPTION_GAP,
   HOP_CHIP_H,
   HOP_CHIP_W,
@@ -275,7 +274,7 @@ const altHeldStore = (() => {
   };
 })();
 
-/** One MARK TAB: a numbered bookmark (`markPath`) straddling a box's top-left corner, its
+/** One MARK TAB: a `BADGE_H` pill straddling a box's top-left corner, its
 number the stop's place in the reading. The rect is `tourTabWidth(n)` whatever
 is drawn inside it (`probe overlap` models that rect), so the `×` a TEMPORARY
 mark shows while ⌥ is held is a drawn glyph centred in the same pill, never a
@@ -299,7 +298,7 @@ export function TourTab({
   onJump,
   onRemove,
 }: {
-  /** The mark's middle, on the box's left edge, and the box's top. */
+  /** The pill's centre: the box's left edge, at the box's top. */
   cx: number;
   cy: number;
   n: number;
@@ -340,9 +339,12 @@ export function TourTab({
             : `Mark ${n} of ${total} (source) — click to go`}
         </title>
       )}
-      <path
-        d={markPath(cx, cy, tabW)}
-        strokeLinejoin="round"
+      <rect
+        x={cx - tabW / 2}
+        y={cy - BADGE_H / 2}
+        width={tabW}
+        height={BADGE_H}
+        rx={CHROME_RADIUS}
         fill={on ? ink : "var(--ptw-surface)"}
         stroke={ink}
       />
@@ -351,13 +353,13 @@ export function TourTab({
           name={ICON["tab.remove"]}
           size={crossPx}
           x={cx - crossPx / 2}
-          y={cy + MARK_TEXT_DY - crossPx / 2}
+          y={cy - crossPx / 2}
           color={text}
         />
       ) : (
         <text
           x={cx}
-          y={cy + MARK_TEXT_DY}
+          y={cy}
           textAnchor="middle"
           dominantBaseline="central"
           fontSize={BADGE_FONT_PX}

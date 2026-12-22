@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { plainTicks } from "./ticks";
-import { createLayoutEngine, hypLineOffset, LINE_H, LEDGER_MARK_PX, NODE_FONT_PX, NODE_PAD, CLOSED_MARK_H, CLOSED_MARK_BASELINE, caseBadgeLifts, CLOSED_MARK_W, closedMarkX, NODE_PAD_Y, TRUNK_INSET, CHIP_TOP_GAP, COMMENT_FONT_PX, COMMENT_LINE_H, COMMENT_GAP, COMMENT_INDENT, COMMENT_MORE_PAD, COMMENT_RULE_INDENT, CASE_FONT_PX, CASE_LINE_H, bandTopH, inkExtent, commentStripTop, commentIndentOf, getCodeFontFamily, refreshCodeFontFamily, refreshUiFontFamily, getUiFontFamily, measureText, REFLOW_CHARS, REFLOW_MIN_CHARS, REFLOW_MAX_CHARS, CHAR_W, TRUNK_GAP_BRANCH, isGhostNode, BADGE_FONT_PX, CORNER_W, FOLD_ICON, FOLD_PH_DROP, FOLD_PH_X, topLineMid, CASE_PREFIX, BADGE_H, badgeWidth, tourTabWidth, markPath, MARK_UP, MARK_DOWN } from "./layout";
+import { createLayoutEngine, hypLineOffset, LINE_H, LEDGER_MARK_PX, NODE_FONT_PX, NODE_PAD, CLOSED_MARK_H, CLOSED_MARK_BASELINE, caseBadgeLifts, CLOSED_MARK_W, closedMarkX, NODE_PAD_Y, TRUNK_INSET, CHIP_TOP_GAP, COMMENT_FONT_PX, COMMENT_LINE_H, COMMENT_GAP, COMMENT_INDENT, COMMENT_MORE_PAD, COMMENT_RULE_INDENT, CASE_FONT_PX, CASE_LINE_H, bandTopH, inkExtent, commentStripTop, commentIndentOf, getCodeFontFamily, refreshCodeFontFamily, refreshUiFontFamily, getUiFontFamily, measureText, REFLOW_CHARS, REFLOW_MIN_CHARS, REFLOW_MAX_CHARS, CHAR_W, TRUNK_GAP_BRANCH, isGhostNode, BADGE_FONT_PX, CORNER_W, FOLD_ICON, FOLD_PH_DROP, FOLD_PH_X, topLineMid, CASE_PREFIX, BADGE_H, badgeWidth, tourTabWidth, markOfferPath } from "./layout";
 import type { ReflowMode } from "./layout";
 import { AbbrevSession, DEFAULT_ABBREV, type AbbrevSpan } from "./abbreviation";
 import type { CalcRelOption, ProofStepPosition } from "./paperproof";
@@ -8908,7 +8908,7 @@ export default function ProofTreeView({
                   )}
 
                   {/* THE TOUR TAB: the stop's place in the reading, in a
-                      small bookmark STRADDLING the box's top-left corner
+                      small rounded pill STRADDLING the box's top-left corner
                       — half of it outside the box on each axis. Hung clear of
                       the LEFT edge first, at the box's mid-height, it reached
                       into the neighbouring column in side-by-side: 33
@@ -8946,9 +8946,9 @@ export default function ProofTreeView({
                       style={{ cursor: "pointer" }}
                       pointerEvents="all"
                       x={-w / 2 - nubW / 2 - NUB_SLACK}
-                      y={boxTop - MARK_UP - NUB_SLACK}
+                      y={boxTop - BADGE_H / 2 - NUB_SLACK}
                       width={nubW + 2 * NUB_SLACK}
-                      height={MARK_UP + MARK_DOWN + 2 * NUB_SLACK}
+                      height={BADGE_H + 2 * NUB_SLACK}
                       fill="transparent"
                       onMouseEnter={() => setNubHoverId(id)}
                       onMouseMove={() => setNubHoverId(id)}
@@ -8976,17 +8976,23 @@ export default function ProofTreeView({
                     </rect>
                   )}
                   {nubShown && !hideForEdit && (
-                    // The mark it would drop, dashed. FILLED like the placed
-                    // one: see-through, the box's own rounded corner showed
-                    // inside it (owner report, 2026-12-22).
-                    <path
-                      pointerEvents="none"
-                      d={markPath(-w / 2, boxTop, nubW)}
-                      strokeLinejoin="round"
-                      fill="var(--ptw-surface)"
-                      stroke={SEQ_STROKE}
-                      strokeDasharray="2 2"
-                    />
+                    <g pointerEvents="none">
+                      {/* Opaque, as a placed tab is: the box's own corner must
+                          not show through the dashes. */}
+                      <rect
+                        x={-w / 2 - nubW / 2}
+                        y={boxTop - BADGE_H / 2}
+                        width={nubW}
+                        height={BADGE_H}
+                        rx={CHROME_RADIUS}
+                        fill="var(--ptw-surface)"
+                      />
+                      <path
+                        d={markOfferPath(-w / 2, boxTop, nubW, CHROME_RADIUS)}
+                        fill="none"
+                        stroke={SEQ_STROKE}
+                      />
+                    </g>
                   )}
 
                   {/* THE `⋯` MENU, portalled into the frame (HTML, above the

@@ -1205,7 +1205,7 @@ export function hopCaptionWidth(text: string, italic: boolean): number {
   return measureText(text, BADGE_FONT_PX, italic);
 }
 
-/** A TOUR STOP's numbered tab, a BOOKMARK (`markPath`), `BADGE_PAD` either side of the
+/** A TOUR STOP's numbered tab: `BADGE_H` tall, `BADGE_PAD` either side of the
  number, `BADGE_FONT_PX` ink, STRADDLING the box's top-left corner — centred on
  the corner, so it juts half its width left and half its height up.
  It was hung clear of the LEFT edge first, at the box's mid-height; `probe
@@ -1218,25 +1218,38 @@ export function tourTabWidth(n: number): number {
   return 2 * BADGE_PAD + measureText(String(n), BADGE_FONT_PX);
 }
 
-/** THE MARK'S SHAPE (owner, 2026-12-22): a bookmark, as the band's Marks icon
- is, drawn the same for a placed mark and (dashed) for the offer of one. It
- reaches `MARK_UP` above the box's top edge and `MARK_DOWN` below it, tails
- included; its number sits `MARK_TEXT_DY` off that edge, centred in the body
- above the notch. The probe, the ring and the hit region read these. */
-export const MARK_UP = 8;
-export const MARK_DOWN = 10;
-export const MARK_TEXT_DY = -1;
-const MARK_NOTCH = 4.5;
-const MARK_R = 2;
+const OFFER_GAP = 2.2;
+const OFFER_DASH = 4.5;
 
-/** The bookmark of width `tabW` (`tourTabWidth`, less a px of air each side)
- centred on `cx`, over a box whose top edge is `cy`. */
-export function markPath(cx: number, cy: number, tabW: number): string {
-  const x0 = cx - tabW / 2 + 1;
-  const x1 = cx + tabW / 2 - 1;
-  const y0 = cy - MARK_UP;
-  const y1 = cy + MARK_DOWN;
-  return `M${x0 + MARK_R},${y0}H${x1 - MARK_R}Q${x1},${y0} ${x1},${y0 + MARK_R}V${y1}L${cx},${y1 - MARK_NOTCH}L${x0},${y1}V${y0 + MARK_R}Q${x0},${y0} ${x0 + MARK_R},${y0}Z`;
+/** The dashed outline of the OFFER to drop a mark: the tab's own rounded rect
+ (`tabW` × `BADGE_H`, corner `r`, centred on `cx`,`cy`) with every corner one
+ whole dash and each side's dashes evenly spaced between its two corners, so
+ opposite sides mirror each other. A `strokeDasharray` runs round from one
+ point and leaves every corner cut differently. */
+export function markOfferPath(cx: number, cy: number, tabW: number, r: number): string {
+  const x0 = cx - tabW / 2;
+  const x1 = cx + tabW / 2;
+  const y0 = cy - BADGE_H / 2;
+  const y1 = cy + BADGE_H / 2;
+  const sides = (from: number, to: number): [number, number][] => {
+    const len = to - from;
+    const n = Math.max(1, Math.round((len - OFFER_GAP) / (OFFER_DASH + OFFER_GAP)));
+    const dash = (len - OFFER_GAP * (n + 1)) / n;
+    return Array.from({ length: n }, (_, i) => {
+      const a = from + OFFER_GAP + i * (dash + OFFER_GAP);
+      return [a, a + dash];
+    });
+  };
+  const across = sides(x0 + r, x1 - r);
+  const down = sides(y0 + r, y1 - r);
+  return [
+    `M${x0},${y0 + r}Q${x0},${y0} ${x0 + r},${y0}`,
+    `M${x1 - r},${y0}Q${x1},${y0} ${x1},${y0 + r}`,
+    `M${x1},${y1 - r}Q${x1},${y1} ${x1 - r},${y1}`,
+    `M${x0 + r},${y1}Q${x0},${y1} ${x0},${y1 - r}`,
+    ...across.flatMap(([a, b]) => [`M${a},${y0}H${b}`, `M${a},${y1}H${b}`]),
+    ...down.flatMap(([a, b]) => [`M${x0},${a}V${b}`, `M${x1},${a}V${b}`]),
+  ].join("");
 }
 
 function ghostSize(
