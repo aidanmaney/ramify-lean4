@@ -17,6 +17,7 @@ import {
   CHROME_TEXT,
   CHROME_TEXT_SM,
 } from "./theme";
+import { CodeText } from "./codeSpans";
 import { BARE_BTN, DIAG_STRIP_GAP, PILL_BTN, STATUS_PAD_X } from "./barMetrics";
 import { BarButton } from "./barChrome";
 import { Codicon } from "./codiconView";
@@ -138,9 +139,8 @@ const MESSAGE_CLAMP = {
 } as const;
 
 /** THE MESSAGE STRIP (2026-09-24) — a secondary bar floating directly ABOVE
- the status strip, the strip's own width (it is the strip's child, at its
- outer edges, so the strip's placement places it too, and the Marks item's
- arrival changes nothing about it).
+ the status strip, from the tree's left edge to the rail's right one (it is
+ the band's child, so the band places it too).
  Tinted by the severity of the message it shows — a wash of that ink over the
  chrome and a left edge in it (`DIAG_WASH`/`DIAG_EDGE`) — which is what says
  "transient notice" rather than "setting". It WRAPS, up to three lines, and
@@ -159,7 +159,10 @@ export function DiagStrip({
   onGo,
   onClose,
   stripRef,
+  left,
 }: DiagBarProps & {
+  /** Where the tree's boxes and the band's first icon start. */
+  left: number;
   stripRef: React.Ref<HTMLDivElement>;
 }) {
   const tip = useTip();
@@ -172,17 +175,18 @@ export function DiagStrip({
       onClick={(e) => e.stopPropagation()}
       style={{
         position: "absolute",
-        // Floating above the docked band (2026-10-04), inset from the
-        // frame's sides by the band's own padding; the rail climbs over it.
-        left: STATUS_PAD_X,
+        // Floating above the docked band (2026-10-04): its left edge on the
+        // tree's own, its right edge on the rail's, whose column the `×`
+        // stands under (2026-12-22); the rail climbs over it.
+        left,
         right: STATUS_PAD_X,
         bottom: "100%",
         marginBottom: DIAG_STRIP_GAP,
         boxSizing: "border-box",
         display: "flex",
         alignItems: "flex-start",
-        gap: 6,
-        padding: "4px 4px 4px 8px",
+        gap: 8,
+        padding: "7px 4px 7px 9px",
         // The marker-navigation widget's surface with its header tint over
         // it, both over the opaque page (`chromeSurface`'s reason: a host
         // colour may carry alpha).
@@ -223,7 +227,9 @@ export function DiagStrip({
             textAlign: "inherit",
           }}
         >
-          <span style={MESSAGE_CLAMP}>{diag.message.split("\n")[0]}</span>
+          <span style={MESSAGE_CLAMP}>
+            <CodeText text={diag.message.split("\n")[0]} quoted />
+          </span>
         </button>
       ) : (
         <span
@@ -235,7 +241,7 @@ export function DiagStrip({
             ...MESSAGE_CLAMP,
           }}
         >
-          {diag.message.split("\n")[0]}
+          <CodeText text={diag.message.split("\n")[0]} quoted />
         </span>
       )}
       <span

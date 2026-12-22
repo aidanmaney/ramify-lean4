@@ -106,8 +106,9 @@ export const RAIL_INSET = 4;
 
 export const RAIL_GAP = 8;
 
-/** The gap between the band's top and the message strip's bottom. */
-export const DIAG_STRIP_GAP = 4;
+/** The gap between the band's top and the message strip's bottom: the
+ rail's `RAIL_GAP`, so an open strip has the same air above and below. */
+export const DIAG_STRIP_GAP = RAIL_GAP;
 
 // The band's one row, its top border included. VS Code's status bar is 22;
 // this one is 27 (owner, 2026-12-22: "needs a little more padding"): the 1px
@@ -117,7 +118,7 @@ export const BAR_H = 27;
 // The gap between two items' fills.
 export const STATUS_GAP = 8;
 
-/** The message strip's side inset, and the band's right end: `?` then sits
+/** The message strip's right inset, and the band's right end: `?` then sits
  under the rail's column, its fill ending where the rail's box does. */
 export const STATUS_PAD_X = 4;
 

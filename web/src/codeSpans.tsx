@@ -1,10 +1,17 @@
 import type { ReactNode } from "react";
 import { getCodeFontFamily } from "./layout";
-import { tickRuns } from "./ticks";
+import { quotedTickRuns, tickRuns } from "./ticks";
 
-/** `text` with its `…` spans drawn in the code font (the rule: ticks.ts). */
-export function CodeText({ text }: { text: string }): ReactNode {
-  const runs = tickRuns(text);
+/** `text` with its `…` spans drawn in the code font (the rule: ticks.ts).
+ `quoted`: the text is Lean's, not ours, so only a sure span counts. */
+export function CodeText({
+  text,
+  quoted = false,
+}: {
+  text: string;
+  quoted?: boolean;
+}): ReactNode {
+  const runs = quoted ? quotedTickRuns(text) : tickRuns(text);
   if (runs.length === 1) return text;
   const fam = getCodeFontFamily();
   return runs.map((r, i) =>

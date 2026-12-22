@@ -44,6 +44,7 @@ import {
   DIAG_STRIP_GAP,
   STATUS_GAP,
   STATUS_PAD_X,
+  BAR_ICON_PAD,
   type StatusInfo,
 } from "./barMetrics";
 import {
@@ -852,7 +853,13 @@ export function StatusBar({
         )}
       </div>
 
-      {diag?.open && <DiagStrip {...diag} stripRef={stripRef} />}
+      {diag?.open && (
+        <DiagStrip
+          {...diag}
+          stripRef={stripRef}
+          left={leftPad + BAR_ICON_PAD + 1}
+        />
+      )}
 
       {helpOpen && (
         <HelpPanel
@@ -1066,7 +1073,7 @@ export function StatusBar({
         <BarPanel left={menuX} label="Reading options" onClose={close}>
           {/* Toggles, so every row leaves the panel open. The rows are
               experience.ts's `READING_OPTIONS`, in its order. `brief`'s hover
-              drives the in-place underline preview of what it would elide.
+              drives the in-place preview (the words it would hide fade).
               `polish` mirrors `ramify.narration.polish` for THIS session (the
               setting is the default, the row the override) and is NOT DRAWN
               where there is no companion, no key or the setting is off
