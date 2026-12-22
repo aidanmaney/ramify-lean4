@@ -96,11 +96,17 @@ const QUERY = new URLSearchParams(location.search);
  (`EmbedLink`). */
 const EMBED = QUERY.has("embed");
 const EXPERIENCE = parseExperience(QUERY.get("experience"));
-/** `?start=solved|almost`: the theorem's text begins as its own worked proof
- (or that proof minus its last line) instead of an empty body — the landing
- page's frame opens on a tree, not on a bare goal. A text the reader already
- saved for the theorem still wins; Reset still starts fresh. */
-const START: StartKind = ((s) => (s === "solved" || s === "almost" ? s : "fresh"))(QUERY.get("start"));
+/** Where a theorem's text starts. By default, its own WORKED PROOF: the first
+ look is a whole tree to read and take apart (owner, 2026-12-22: opening one
+ line short read as "finished, so why is it offering a step?"). Clear empties
+ it, Worked proof puts it back. `?start=almost` (that proof minus its last
+ line) and `?start=fresh` (an empty body) are still there for links. A text
+ the reader already saved for the theorem still wins. */
+const START: StartKind = ((s) => (s === "fresh" || s === "almost" ? s : "solved"))(QUERY.get("start"));
+/** A link that names its start (`?start=solved|almost`, the index's picture)
+ opens further out, with the whole tree in the frame; the plain page opens
+ at the tree's own size. */
+const START_ASKED = QUERY.get("start") === "solved" || QUERY.get("start") === "almost";
 /** Per-browser conveniences (localStorage can throw or be empty: never relied on). */
 const stored = (k: string): string | null => {
   try {
@@ -398,6 +404,10 @@ const NARROW_PX = 700;
  static viewer's words, viewerLink.ts) and win over these on a reload. */
 const START_VIEW = { layout: "wide", context: "delta" } as const;
 const START_ZOOM = 1.25;
+/** The plain page's finished proof opens at the tree's own size, from its
+ first goal down: a whole Cantor fitted into a laptop's frame was too small to
+ read as a first look. */
+const SOLVED_ZOOM = 1;
 /** A tree that is already standing (`?start=`) begins further out, so the
  whole of it is in the frame it opens in: Cantor's nine lines in about 640px,
  what a laptop's window leaves. A phone keeps its text at full size. */
@@ -1026,8 +1036,14 @@ function PlaygroundBody({
     const t = window.setTimeout(() => {
       arrived.current = true;
       const slot = document.querySelector("[data-ptw-slot]");
-      const frame = slot?.closest("[data-ptw-scroll]");
-      if (!slot || !frame) return;
+      const frame = (slot ?? document.querySelector("[data-node]"))?.closest("[data-ptw-scroll]");
+      if (!frame) return;
+      // a finished proof has no slot: open on its first goal, at the top
+      if (!slot) {
+        const tops = [...frame.querySelectorAll("[data-ptw-box]")].map((e) => e.getBoundingClientRect().top);
+        if (tops.length) frame.scrollTop += Math.min(...tops) - frame.getBoundingClientRect().top - ARRIVE_TOP;
+        return;
+      }
       const f = frame.getBoundingClientRect();
       const boxes = [slot, ...frame.querySelectorAll("[data-node]")].map((e) => e.getBoundingClientRect());
       const top = Math.min(...boxes.map((b) => b.top));
@@ -1131,7 +1147,9 @@ function PlaygroundBody({
   }, []);
   const onUndo = useCallback((redo: boolean) => (redo ? editor.current?.redo() : editor.current?.undo()), []);
 
-  const reset = () => editor.current?.setText(freshDoc(header));
+  const clear = () => editor.current?.setText(freshDoc(header));
+  const solvedDoc = startDoc(header, table.bake.source, "solved");
+  const restore = () => editor.current?.setText(solvedDoc);
   const toggleVim = () => {
     setVimOn((v) => {
       store(VIM_KEY, v ? "off" : "on");
@@ -1152,9 +1170,24 @@ function PlaygroundBody({
           <button type="button" className="ptw-pg-quiet" onClick={() => editor.current?.undo()} title="Undo the last edit (⌘Z in the editor)">
             Undo
           </button>
-          <button type="button" className="ptw-pg-quiet" onClick={reset} title="Start this theorem again">
-            Reset
+          <button
+            type="button"
+            className="ptw-pg-quiet"
+            onClick={clear}
+            title="Empty the proof and write your own (Undo brings it back)"
+          >
+            Clear
           </button>
+          {solvedDoc !== freshDoc(header) && (
+            <button
+              type="button"
+              className="ptw-pg-quiet"
+              onClick={restore}
+              title="Put this theorem's worked proof back"
+            >
+              Worked proof
+            </button>
+          )}
           <button
             type="button"
             className="ptw-pg-quiet"
@@ -1256,7 +1289,7 @@ function PlaygroundBody({
                 experience={EXPERIENCE}
                 initialView={initialView}
                 onViewState={onViewState}
-                initialZoom={START === "fresh" ? START_ZOOM : STANDING_ZOOM}
+                initialZoom={START === "fresh" ? START_ZOOM : START_ASKED ? STANDING_ZOOM : SOLVED_ZOOM}
                 offMapGoalIds={offMap}
                 offMapNote={OFF_MAP_NOTE}
                 onTryTactic={onTryTactic}
