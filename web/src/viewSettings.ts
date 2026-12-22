@@ -45,6 +45,7 @@ export interface ViewSettings {
   lints?: boolean;
   hypOrigins?: boolean;
   upToCursor?: boolean;
+  fullColour?: boolean;
   autoOpen?: boolean;
 }
 
@@ -68,6 +69,7 @@ export const SETTING_KEY: Record<SettingId, string> = {
   lints: "reading.lints",
   hypOrigins: "reading.hypOrigins",
   upToCursor: "reading.upToCursor",
+  fullColour: "reading.fullColour",
   autoOpen: "diagnostics.autoOpen",
 };
 
@@ -106,6 +108,7 @@ export const SETTING_DOMAIN: Record<SettingId, readonly string[] | "boolean" | "
   lints: "boolean",
   hypOrigins: "boolean",
   upToCursor: "boolean",
+  fullColour: "boolean",
   autoOpen: "boolean",
 };
 
@@ -124,6 +127,7 @@ const BOOL_IDS = [
   "lints",
   "hypOrigins",
   "upToCursor",
+  "fullColour",
   "autoOpen",
 ] as const;
 

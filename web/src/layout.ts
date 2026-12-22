@@ -127,8 +127,8 @@ export const HYP_LINE_H = 13;
 /** THE LEAD COLUMN: reserved on every line of a block whose lines carry
  `lead` (a goal with a consumer, outside the `used` breadth — proofToTree
  stamps it), so the names stay aligned whether or not a line wears the `•`. */
-export const hypGutterW = (lines: readonly { lead?: boolean }[]) =>
-  lines.some((l) => l.lead) ? HYP_MARK_W : 0;
+export const hypGutterW = (lines: readonly { lead?: true | "dim" }[]) =>
+  lines.some((l) => l.lead === true) ? HYP_MARK_W : 0;
 export const HYP_MARK_W = 11;
 
 /** THE FAR-ORIGIN NOTE (2026-10-25, last revised 2026-12-22): `from <head>`

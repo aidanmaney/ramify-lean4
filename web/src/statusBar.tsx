@@ -134,7 +134,7 @@ export function StatusBar({
   onTourClearMine,
   onTourStep,
   diag,
-  status,
+  status: facts,
   helpOpen,
   onHelpOpenChange,
   caps,
@@ -443,6 +443,11 @@ export function StatusBar({
   const ghostRef = useRef<HTMLDivElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const [diagCompact, setDiagCompact] = useState(false);
+  // Only what can be acted on (owner, 2026-12-22: "I can't even recall what 4
+  // steps refers to"): nothing open and nothing hidden is no readout, and the
+  // step count lives in its tip.
+  const status =
+    facts && (facts.name || facts.open > 0 || facts.hidden > 0) ? facts : null;
   // Whether the status readout is drawn. Decided in `fit` from the ghost and
   // the frame alone, like the stage.
   const [statusForm, setStatusForm] = useState<0 | 1 | 2>(0);
@@ -826,7 +831,7 @@ export function StatusBar({
             <span data-g="status" style={{ display: "inline-flex" }}>
               <StatusReadout info={status} />
             </span>
-            {status.name && (
+            {status.name && (status.open > 0 || status.hidden > 0) && (
               <span data-g="status-short" style={{ display: "inline-flex" }}>
                 <StatusReadout info={{ ...status, name: "" }} />
               </span>

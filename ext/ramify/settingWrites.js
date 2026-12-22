@@ -34,6 +34,7 @@ const SETTING_WRITES = {
   "reading.lints": "boolean",
   "reading.hypOrigins": "boolean",
   "reading.upToCursor": "boolean",
+  "reading.fullColour": "boolean",
   "diagnostics.autoOpen": "boolean",
 };
 
@@ -51,6 +52,7 @@ const PREF_KEYS = {
   lints: "reading.lints",
   hypOrigins: "reading.hypOrigins",
   upToCursor: "reading.upToCursor",
+  fullColour: "reading.fullColour",
   autoOpen: "diagnostics.autoOpen",
 };
 

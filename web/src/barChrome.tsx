@@ -173,22 +173,16 @@ export function StatusReadout({ info }: { info: StatusInfo }) {
         fontVariantNumeric: "tabular-nums",
       }}
     >
-      {info.name && (
-        <>
-          <span style={dimInk}>{info.name}</span>
-          {sep}
-        </>
-      )}
-      <span style={dimInk}>{p.steps}</span>
+      {info.name && <span style={dimInk}>{info.name}</span>}
       {p.open && (
         <>
-          {sep}
+          {info.name && sep}
           {btn(p.open, "Open goals: {n} — click to go to the next", info.onOpen)}
         </>
       )}
       {p.hidden && (
         <>
-          {sep}
+          {(info.name || p.open) && sep}
           {btn(p.hidden, "Hidden steps: {n} — click to expand all", info.onHidden)}
         </>
       )}

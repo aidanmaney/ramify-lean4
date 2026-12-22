@@ -116,7 +116,7 @@ import {
 } from "./narrate";
 import { collapseLabel, headerPrefix, type KeepSeg } from "./briefLabel";
 import { lineOffsets } from "./taggedText";
-import { ACCENT_TEXT, CASE_FILL, COMMENT_FILL, PROSE_FILL, EDIT_BG, EDIT_TEXT, HYP_LIT_STRONG_FILL, GHOST_TEXT_FILL, TURNSTILE_FILL, TARGET_WEIGHT, MUTED_FILL, NODE_STYLES, NODE_TEXT, SEQ_STROKE, SORRY_FILL, DANGER_FILL, STICKY_BG, STICKY_BORDER, STICKY_SHADOW, CHROME_BG, chromeSurface, CHROME_BORDER, CHROME_INK, CHROME_FONT, CHROME_RADIUS, DIM_OPACITY, TOKEN_VARS, ensurePaletteStyle, observeThemeChange, resolveThemeKind, Z, CHIP_SHADOW, FAINT_OPACITY, PREVIEW_OPACITY, STUB_OPACITY, WASH_OPACITY, TREE_INK_SW_BOLD, TREE_INK_SW, LINK_STROKE_TACTIC, FOCUS_INK, CLOSED_FILL, LIGHTBULB_INK, LIGHTBULB_AUTOFIX_INK } from "./theme";
+import { ACCENT_TEXT, CASE_FILL, COMMENT_FILL, PROSE_FILL, EDIT_BG, EDIT_TEXT, HYP_LIT_STRONG_FILL, GHOST_TEXT_FILL, TURNSTILE_FILL, TARGET_WEIGHT, MUTED_FILL, NODE_STYLES, NODE_TEXT, SEQ_STROKE, SORRY_FILL, DANGER_FILL, STICKY_BG, STICKY_BORDER, STICKY_SHADOW, CHROME_BG, chromeSurface, CHROME_BORDER, CHROME_INK, CHROME_FONT, CHROME_RADIUS, DIM_OPACITY, TOKEN_VARS, LIGHT_TOKENS, ensurePaletteStyle, observeThemeChange, resolveThemeKind, Z, CHIP_SHADOW, FAINT_OPACITY, PREVIEW_OPACITY, STUB_OPACITY, WASH_OPACITY, TREE_INK_SW_BOLD, TREE_INK_SW, LINK_STROKE_TACTIC, FOCUS_INK, CLOSED_FILL, LIGHTBULB_INK, LIGHTBULB_AUTOFIX_INK } from "./theme";
 import { HypBlock } from "./hypBlock";
 import { daggerHtml, daggerSvg } from "./dagger";
 import { COMPACT_LEFT, type FollowAnim, MARGIN, ARRIVAL_TOP, IN_VIEW_PAD, IN_VIEW_TOP, animateScroll, cancelFollow, cfStubNodeId, clampScroll, clampZoom, inViewScroll, nodeBoxFill, nodeRx } from "./scrollHelpers";
@@ -279,6 +279,9 @@ export default function ProofTreeView({
   );
   const [upToCursor, setUpToCursor] = useOverride(
     viewSettings.upToCursor ?? false,
+  );
+  const [fullColour, setFullColour] = useOverride(
+    viewSettings.fullColour ?? false,
   );
 
   // The rows `ramify.experience` fills are OVERRIDES of the preset
@@ -1202,9 +1205,10 @@ export default function ProofTreeView({
   const tokenColorVars = useMemo(() => {
     const out: Record<string, string> = {};
     for (const [type, color] of Object.entries(tokenColors ?? {}))
-      if (TOKEN_VARS.has(type)) out[`--ptw-tok-${type}`] = color;
+      if (TOKEN_VARS.has(type) && (fullColour || LIGHT_TOKENS.has(type)))
+        out[`--ptw-tok-${type}`] = color;
     return out;
-  }, [tokenColors]);
+  }, [tokenColors, fullColour]);
   useEffect(() => {
     const sync = () => {
       setCodeFont(refreshCodeFontFamily());
@@ -1218,13 +1222,14 @@ export default function ProofTreeView({
       proofToTree(proof, {
         hypMode,
         hypGroup,
+        hypBullets: fullColour,
         brief,
         ledger,
         openLinks: chainOpen,
         slots: deleteSlots,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [proof, hypMode, hypGroup, brief, ledger, chainOpen, codeFont, deleteSlots],
+    [proof, hypMode, hypGroup, fullColour, brief, ledger, chainOpen, codeFont, deleteSlots],
   );
 
   // The BASE tree by id, built once per tree and NEVER mutated (elide.ts caches
@@ -3104,6 +3109,7 @@ export default function ProofTreeView({
     lints: lintsOn && lintsShown,
     hypOrigins: hypOriginsOn,
     upToCursor: upToCursor && upToEnabled,
+    fullColour,
     polish: polishOn && polishShown,
     autoOpen,
   };
@@ -3168,6 +3174,11 @@ export default function ProofTreeView({
         break;
       case "upToCursor":
         setUpToCursor(v);
+        break;
+      case "fullColour":
+        // The dots take a column in Context: intro, diff and all.
+        anchorRoot();
+        setFullColour(v);
         break;
       case "autoOpen":
         setAutoOpen(v);
@@ -5751,6 +5762,7 @@ export default function ProofTreeView({
     <div
       ref={setFrameEl}
       data-ptw-theme={themeKind}
+      data-ptw-colour={fullColour ? undefined : "light"}
       data-ptw-fill={outline ? "none" : undefined}
 
       data-ptw-hypmark={hypMarkStyle === "underline" ? "underline" : undefined}

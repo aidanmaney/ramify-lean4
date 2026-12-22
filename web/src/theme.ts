@@ -384,6 +384,28 @@ const PALETTE_CSS = `
    own idiom, so it follows each control's own radius and never grows outside
    the strip it sits in. --ptw-focus is the editor's focusBorder. Only
    :focus-visible, so a mouse click draws nothing. */
+/* THE DEFAULT LOOK (owner, 2026-12-22: "too many bells and whistles stealing
+   focus"). Colour is kept for goals and steps, the current step, a sorry and
+   errors; names, case labels and every word but a keyword are plain. The full
+   colour reading option takes this block away. */
+[data-ptw-theme][data-ptw-colour="light"] {
+  --ptw-hypname: var(--ptw-hyp-used);
+  --ptw-turnstile: var(--ptw-hyp-unused);
+  --ptw-case-ink: var(--ptw-fg);
+  --ptw-closed: var(--ptw-comment);
+  --ptw-tok-function: var(--ptw-fg);
+  --ptw-tok-variable: var(--ptw-fg);
+  --ptw-tok-property: var(--ptw-fg);
+  --ptw-tok-number: var(--ptw-fg);
+  --ptw-tok-string: var(--ptw-fg);
+  --ptw-tok-type: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground1: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground2: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground3: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground4: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground5: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground6: var(--ptw-fg);
+}
 [data-ptw-theme] button:focus-visible {
   outline: 1px solid var(--ptw-focus);
   outline-offset: -1px;
@@ -693,6 +715,9 @@ export const TOKEN_VARS = new Set(
     .filter(([type, v]) => v === `var(--ptw-tok-${type})`)
     .map(([type]) => type),
 );
+
+/** The token colours the default look keeps (the palette's `light` block). */
+export const LIGHT_TOKENS = new Set(["keyword", "comment"]);
 
 export function observeThemeChange(onChange: () => void): () => void {
   const obs = new MutationObserver(onChange);
