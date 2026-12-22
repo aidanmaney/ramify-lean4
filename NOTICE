@@ -128,6 +128,28 @@ The full licence text is reproduced at the end of this file.
 
 ---
 
+## The Jacobian conjecture's disproof, and Hajós' conjecture's
+
+Apache Licence 2.0. The full licence text is reproduced at the end of this file.
+
+`demos/recent/Jacobian.lean` is `Solution.lean` from
+<https://github.com/Paul-Lez/jacobian-conjecture> (commit `21cf1f7`), by Paul
+Lezeau and Dean Cureton, after their proof in Formal Conjectures
+(<https://github.com/google-deepmind/formal-conjectures>, Copyright The Formal
+Conjectures Authors). The counterexample was announced by Levent Alpöge.
+Changed: a header and an introduction were added.
+
+`demos/recent/Hajos.lean` joins `Hajos/Defs.lean` and `Hajos/Proof.lean` from
+<https://github.com/8xp4jtb47i5h/hajos-lean> (commit `312b6d1`); its definitions
+are copied from Formal Conjectures. The counterexample is P. A. Catlin's (1979).
+Changed: the two files are one, without their `module` headers, and a header and
+an introduction were added.
+
+Both are published on Ramify's demo website and are not part of the installable
+package.
+
+---
+
 ## Mathematics in Lean — the Schröder–Bernstein construction
 
 Apache Licence 2.0. Copyright (c) Jeremy Avigad, Patrick Massot and the

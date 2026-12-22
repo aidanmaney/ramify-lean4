@@ -14,6 +14,9 @@ cd web && npm run publish:site      # → ../site/, then deploy it to gh-pages
   `Induction`, `Limits`, `Groups`, and the showcase `SchroederBernstein`. Each
   step's comment is written for a reader with a mathematics background: in the
   tree it rides the step it explains.
+- **`recent/`** — complete disproofs from other people's repositories, short
+  enough to publish whole: `Jacobian` (2026) and `Hajos`. Apache-2.0; the
+  sources and what changed are in each header and in `NOTICE`.
 - **`mathlib-archive/`** — unedited copies of real community proofs from
   Mathlib's `Archive/` (Freek Wiedijk's 100 theorems), Apache-2.0, headers
   intact; see `NOTICE`. Before adding one, check it draws with no goal
