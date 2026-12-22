@@ -8309,6 +8309,11 @@ export default function ProofTreeView({
                       // harness's root centres its text; SVG ignored it).
                       textAlign: "left",
                       visibility: hideForEdit ? "hidden" : undefined,
+                      // On the stripes the word takes the text ink, not the
+                      // token's red (wipStripes.tsx).
+                      ...(node.data.type === "tactic" && !isMarker && isWipLabel(node.data.label)
+                        ? { "--ptw-tok-sorry": NODE_TEXT }
+                        : null),
                     }}
                   >
                   {taggedLines ? (
