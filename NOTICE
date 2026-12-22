@@ -359,8 +359,8 @@ propagate under section 4(d).
 SIL Open Font Licence 1.1. Copyright (c) 2011, Dan Sayers, with Reserved Font
 Name 'Averia' and 'Averia Libre'. <http://iotic.com/averia/>
 
-*Redistributed*, unmodified: the Latin regular weight is
-`web/public/fonts/averia-serif-libre-latin-400-normal.woff2`, with the licence
+*Redistributed*, unmodified: the Latin light weight is
+`web/public/fonts/averia-serif-libre-latin-300-normal.woff2`, with the licence
 beside it as `web/public/fonts/OFL.txt`. `publish.mjs` copies both into the
 site; only the index page uses the face. Lean text keeps the code font.
 
