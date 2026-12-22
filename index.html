@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ramify — proofs as trees</title>
+<title>Ramify: a tree-based editor for Lean 4 proofs</title>
 <meta name="description" content="Lean 4 proofs drawn as interactive trees with Ramify.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script>try{var t=localStorage.getItem("ramify-viewer-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -14,183 +14,169 @@
 }
 :root[data-theme="dark"] { --page-bg: #1b1d22; --page-fg: #d5d8dd; }
 html, body { background: var(--page-bg); color: var(--page-fg); }
-:root { --dim: #57606a; --line: #d0d7de; --link: #1f5fae; --card: #f6f8fa; --lift: 0 6px 20px rgba(0,0,0,.12); }
+/* The owner's own style (his slides, 2026-12-22): Averia Serif Libre, big
+   centred titles in one blue, grey text on white, room, and nothing drawn
+   round anything. --title is for LARGE text only (3.6:1 on white); --link is
+   the same hue darkened to 4.5:1 for text at reading size. */
+@font-face { font-family: "Averia Serif Libre"; src: url(fonts/averia-serif-libre-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+:root { --page-fg: #595959; --line: #d9d9d9; --card-shadow: 0 1px 2px rgba(0,0,0,.10), 0 6px 16px rgba(0,0,0,.10); --card-lift: 0 2px 4px rgba(0,0,0,.12), 0 14px 28px rgba(0,0,0,.16); --dim: #6b6b6b; --title: #4285f4; --link: #2a6fe8; --code: #188038; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --dim: #aab1bb; --line: #3b404a; --link: #86b4f5; --card: #22252b; --lift: 0 6px 20px rgba(0,0,0,.5); }
+  :root:not([data-theme="light"]) { --page-fg: #c4c6cb; --line: #3b3f47; --card-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 16px rgba(0,0,0,.45); --card-lift: 0 2px 4px rgba(0,0,0,.55), 0 14px 28px rgba(0,0,0,.6); --dim: #a0a4ab; --title: #6ea1f7; --link: #8ab4f8; --code: #6cc487; }
   :root:not([data-theme="light"]) .lt { display: none; }
   :root:not([data-theme="light"]) .dk { display: block; }
 }
-:root[data-theme="dark"] { --dim: #aab1bb; --line: #3b404a; --link: #86b4f5; --card: #22252b; --lift: 0 6px 20px rgba(0,0,0,.5); }
+:root[data-theme="dark"] { --page-fg: #c4c6cb; --line: #3b3f47; --card-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 16px rgba(0,0,0,.45); --card-lift: 0 2px 4px rgba(0,0,0,.55), 0 14px 28px rgba(0,0,0,.6); --dim: #a0a4ab; --title: #6ea1f7; --link: #8ab4f8; --code: #6cc487; }
 :root[data-theme="dark"] .lt { display: none; }
 :root[data-theme="dark"] .dk { display: block; }
-body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-a { color: var(--link); text-decoration: none; }
-.top { display: flex; align-items: center; gap: 16px; max-width: 1120px; margin: 0 auto; padding: 14px 16px; }
-.brand { color: inherit; font-weight: 600; font-size: 17px; display: flex; align-items: center; gap: 8px; margin-right: auto; }
-.cta { border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; }
-.cta:hover { background: var(--card); }
-#theme { background: none; border: 1px solid var(--line); border-radius: 6px; color: inherit; width: 30px; height: 30px; cursor: pointer; display: grid; place-items: center; }
-main { max-width: 1120px; margin: 0 auto; padding: 0 16px 64px; }
-h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 600; letter-spacing: -.01em; margin: 20px 0 18px; }
-.hero { display: block; position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: var(--lift); }
+body { margin: 0; font: 17px/1.6 "Averia Serif Libre", Georgia, "Times New Roman", serif; }
+a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.top { display: flex; justify-content: flex-end; align-items: center; gap: 18px; max-width: 1040px; margin: 0 auto; padding: 14px 16px 0; }
+#theme { background: none; border: 0; color: var(--dim); width: 30px; height: 30px; cursor: pointer; display: grid; place-items: center; }
+main { max-width: 1040px; margin: 0 auto; padding: 0 16px 80px; }
+h1 { font-size: clamp(30px, 5.4vw, 56px); line-height: 1.2; font-weight: 400; color: var(--title); text-align: center; text-wrap: balance; margin: clamp(28px, 6vw, 72px) 0 clamp(36px, 6vw, 72px); }
+.hero { display: block; text-align: center; }
 .hero img { display: block; width: 100%; height: auto; }
 .hero .dk, .thumb .dk { display: none; }
-.hero .open { position: absolute; right: 14px; bottom: 14px; background: var(--link); color: var(--page-bg); border-radius: 6px; padding: 6px 14px; font-weight: 600; opacity: .92; }
-.hero:hover .open { opacity: 1; }
-.play { scroll-margin-top: 12px; }
-.play iframe { display: block; width: 100%; height: min(78vh, 760px); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--lift); background: var(--page-bg); }
-.sub { color: var(--dim); margin: 12px 0 0; max-width: 72ch; }
-.lede { margin: -6px 0 16px; max-width: 72ch; font-size: 16px; }
-h3 { font-size: 12px; font-weight: 600; color: var(--dim); margin: 22px 0 10px; }
-h3 + .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-h3 + .grid .thumb { height: 150px; }
-.sub + .hero { margin-top: 16px; }
-h2 { font-size: 13px; font-weight: 600; text-transform: none; color: var(--dim); margin: 44px 0 12px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.hero .open { display: inline-block; margin-top: 18px; font-size: 20px; }
+.hero + .hero { margin-top: 88px; }
+.hero + .gallery { margin-top: 96px; }
+h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 400; color: var(--title); text-align: center; margin: 88px 0 28px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 36px 28px; }
+.grid.small { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.grid.small .thumb { height: 150px; }
 .card { position: relative; }
-.go { display: block; color: inherit; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--page-bg); transition: box-shadow .2s, transform .2s; }
-.go:hover, .go:focus-visible { box-shadow: var(--lift); transform: translateY(-2px); }
-.thumb { display: block; height: 220px; background: var(--card); border-bottom: 1px solid var(--line); }
+.thumb, .sheet { border: 1px solid var(--line); border-radius: 12px; box-sizing: border-box; background: var(--page-bg); box-shadow: var(--card-shadow); }
+.go .thumb { transition: transform .2s, box-shadow .2s; }
+.go:hover .thumb, .go:focus-visible .thumb { transform: translateY(-3px); box-shadow: var(--card-lift); }
+.pile { display: none; align-self: start; width: 100%; font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-align: center; }
+.piled .more { display: none; }
+.piled .pile { display: block; }
+.piled .grid, .piled .grid.small { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 700px) { .piled .grid, .piled .grid.small { grid-template-columns: repeat(2, 1fr); } }
+/* The pile: the next cards, same size, each a little further right and a
+   little smaller than the one in front, so their rounded edges fan out. */
+.sheets { display: block; position: relative; height: 150px; }
+.sheet { position: absolute; inset: 0 30px 0 0; overflow: hidden; transform-origin: 100% 50%; transition: transform .25s; }
+.sheet:nth-last-child(2) { transform: translateX(11px) scale(.93); }
+.sheet:nth-last-child(3) { transform: translateX(21px) scale(.86); }
+.sheet:nth-last-child(4) { transform: translateX(30px) scale(.79); }
+.pile:hover .sheet:nth-last-child(1), .pile:focus-visible .sheet:nth-last-child(1) { transform: translate(-3px, -3px); }
+.pile:hover .sheet:nth-last-child(2), .pile:focus-visible .sheet:nth-last-child(2) { transform: translateX(14px) scale(.93); }
+.pile:hover .sheet:nth-last-child(3), .pile:focus-visible .sheet:nth-last-child(3) { transform: translateX(27px) scale(.86); }
+.pile:hover .sheet:nth-last-child(4), .pile:focus-visible .sheet:nth-last-child(4) { transform: translateX(39px) scale(.79); }
+.sheet img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.sheet .dk { display: none; }
+.go { display: block; text-decoration: none; }
+.thumb { display: block; height: 220px; overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: object-position 4s ease-in-out; }
 .go:hover .thumb img, .go:focus-visible .thumb img { object-position: 50% 100%; transition-duration: 6s; }
 .thumb.none img, .hero.none img { display: none !important; }
-.hero.none { min-height: 160px; background: var(--card); }
-.cap { display: flex; align-items: baseline; gap: 8px; padding: 9px 12px 10px; }
-.t { font-weight: 500; flex: 1; min-width: 0; }
-.t code { font-size: 13px; }
-.n { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
-.dl { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; background: var(--page-bg); border: 1px solid var(--line); color: var(--dim); opacity: 0; transition: opacity .15s; }
+.hero.none { min-height: 160px; }
+.cap { display: block; text-align: center; padding: 10px 4px 0; }
+.t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.t code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--code); }
+.n { display: block; color: var(--dim); font-size: 14px; }
+.dl { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; display: grid; place-items: center; background: var(--page-bg); color: var(--dim); opacity: 0; transition: opacity .15s; }
 .card:hover .dl, .dl:focus-visible { opacity: 1; }
 .dl:hover { color: var(--link); }
-footer { max-width: 1120px; margin: 0 auto; padding: 0 16px 40px; color: var(--dim); font-size: 13px; }
-footer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .thumb img, .go { transition: none !important; } .go:hover .thumb img { object-position: 50% 0; } }
+footer { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; color: var(--dim); font-size: 15px; text-align: center; }
+footer a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .thumb img, .go .thumb, .sheet { transition: none !important; } .go:hover .thumb img { object-position: 50% 0; } }
 @media (hover: none) { .dl { opacity: 1; } }
 </style>
 </head>
 <body>
 <header class="top">
-<a class="brand" href="./">Ramify</a>
-<a class="cta" href="https://github.com/aidanmaney/ramify-lean4/releases/latest" title="The same tree, live in the infoview: edit it, see diagnostics as you type, restructure with Lean checking each change">Get Ramify for VS Code</a>
+<a href="https://github.com/aidanmaney/ramify-lean4/releases/latest">Install for VS Code</a>
 <button id="theme" type="button" aria-label="Switch theme" title="Switch theme"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg></button>
 </header>
 <main>
-<h1>Lean proofs, drawn as trees.</h1>
-<p class="lede"><b>Cantor&#39;s diagonal argument</b>, live. Type the next tactic and watch the tree grow: every goal and every error is what Lean said, with nothing to install. The menu has 12 warm-ups to play with, and every proof on this page to read, from the classics to Mathlib.</p>
-<div class="play" id="play"><a class="hero" href="playground.html" title="Type tactics under a theorem's goals: the tree grows, and every goal and error is what Lean said"><img class="lt" src="thumbs/playground-light.webp" alt="The playground: a proof tree growing as tactics are typed" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/playground-dark.webp" alt="" loading="lazy"><span class="open">Try it — type a tactic</span></a></div>
-<p class="sub"><a href="playground.html">Open the playground on its own page</a>, where Lean can also run in your browser and answer tactics this demo did not compute in advance.</p>
-<h2>In VS Code</h2>
-<p class="sub">The same tree lives in the Lean infoview, beside your own proofs: edit it, see diagnostics as you type, restructure with Lean checking each change. <a href="https://github.com/aidanmaney/ramify-lean4/releases/latest">Get Ramify for VS Code</a>.</p>
-<a class="hero" href="view.html#file=Cantor&amp;proof=cantor"><img class="lt" src="thumbs/hero-light.webp" alt="cantor as a Ramify tree in VS Code" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/hero-dark.webp" alt="" loading="lazy"><span class="open">Open this proof</span></a>
-<h2>More proofs</h2>
-<p class="sub">Every one is also in the playground's menu, to read beside the proof you are writing.</p>
-<h3>Start here</h3>
-<div class="grid">
+<h1>Ramify: a tree-based editor for Lean 4 proofs</h1>
+<a class="hero" href="playground.html?start=almost"><img class="lt" src="thumbs/playground-light.webp" alt="The playground: a proof tree with one goal still open" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/playground-dark.webp" alt="" loading="lazy"><span class="open">Open the playground</span></a>
+<a class="hero" href="https://github.com/aidanmaney/ramify-lean4/releases/latest"><img class="lt" src="thumbs/hero-light.webp" alt="cantor as a Ramify tree in VS Code" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/hero-dark.webp" alt="" loading="lazy"><span class="open">Install for VS Code</span></a>
+<div class="gallery" id="gallery">
+<div class="grid small">
 <div class="card">
-<a class="go" href="view.html#file=ReadingTour&amp;proof=tour_reading" data-read="ReadingTour" title="A short tour of the reading controls, one theorem per idea. Blue boxes are goals — what is left to prove, with what you may assume listed above the ⊢ line. Green boxes are tactics — the steps that turn one goal into the next. Read from the top down."><span class="thumb"><img class="lt" src="thumbs/ReadingTour-light.webp" alt="The proof tree of tour_reading" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/ReadingTour-dark.webp" alt="" loading="lazy"></span>
+<a class="go" href="view.html#file=ReadingTour&amp;proof=tour_reading" title="A short tour of the reading controls, one theorem per idea. Blue boxes are goals — what is left to prove, with what you may assume listed above the ⊢ line. Green boxes are tactics — the steps that turn one goal into the next. Read from the top down."><span class="thumb"><img class="lt" src="thumbs/ReadingTour-light.webp" alt="The proof tree of tour_reading" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/ReadingTour-dark.webp" alt="" loading="lazy"></span>
 <span class="cap"><span class="t">How to read a Ramify tree</span><span class="n">4 proofs</span></span></a><a class="dl" href="export/ReadingTour.html" download title="One-file copy (826 KB)" aria-label="Download How to read a Ramify tree as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-</div>
-<h3>Classics</h3>
-<div class="grid">
 <div class="card">
-<a class="go" href="view.html#file=Irrationality&amp;proof=sqrt_two_irrational" data-read="Irrationality" title="Two classics. First the proof most mathematicians meet early: √2 is irrational, by contradiction and parity. Then a famous non-constructive argument: there are irrational numbers a and b with a ^ b rational — and the proof never says which pair works."><span class="thumb"><img class="lt" src="thumbs/Irrationality-light.webp" alt="The proof tree of sqrt_two_irrational" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Irrationality-dark.webp" alt="" loading="lazy"></span>
+<a class="go" href="view.html#file=Irrationality&amp;proof=sqrt_two_irrational" title="Two classics. First the proof most mathematicians meet early: √2 is irrational, by contradiction and parity. Then a famous non-constructive argument: there are irrational numbers a and b with a ^ b rational — and the proof never says which pair works."><span class="thumb"><img class="lt" src="thumbs/Irrationality-light.webp" alt="The proof tree of sqrt_two_irrational" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Irrationality-dark.webp" alt="" loading="lazy"></span>
 <span class="cap"><span class="t">Irrational numbers</span><span class="n">3 proofs</span></span></a><a class="dl" href="export/Irrationality.html" download title="One-file copy (935 KB)" aria-label="Download Irrational numbers as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
 <div class="card">
-<a class="go" href="view.html#file=Cantor&amp;proof=cantor" data-read="Cantor" title="No set can be mapped ONTO its own power set: there are strictly more sets of points than points. The proof builds the one set the map must miss — the points that are not in their own image — and asks whether its preimage belongs to it."><span class="thumb"><img class="lt" src="thumbs/Cantor-light.webp" alt="The proof tree of cantor" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Cantor-dark.webp" alt="" loading="lazy"></span>
+<a class="go" href="view.html#file=Cantor&amp;proof=cantor" title="No set can be mapped ONTO its own power set: there are strictly more sets of points than points. The proof builds the one set the map must miss — the points that are not in their own image — and asks whether its preimage belongs to it."><span class="thumb"><img class="lt" src="thumbs/Cantor-light.webp" alt="The proof tree of cantor" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Cantor-dark.webp" alt="" loading="lazy"></span>
 <span class="cap"><span class="t">Cantor&#39;s diagonal argument</span></span></a><a class="dl" href="export/Cantor.html" download title="One-file copy (781 KB)" aria-label="Download Cantor&#39;s diagonal argument as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=Euclid&amp;proof=infinitude_of_primes" data-read="Euclid" title="A single, self-contained proof that for every N there is a prime exceeding N. It inlines two ideas as nested sub-proofs, so the whole argument renders as one large proof tree."><span class="thumb"><img class="lt" src="thumbs/Euclid-light.webp" alt="The proof tree of infinitude_of_primes" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Euclid-dark.webp" alt="" loading="lazy"></span>
-<span class="cap"><span class="t">Euclid: there are infinitely many primes</span></span></a><a class="dl" href="export/Euclid.html" download title="One-file copy (870 KB)" aria-label="Download Euclid: there are infinitely many primes as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
+<button class="pile" type="button" aria-label="Show 13 more">
+<span class="sheets"><span class="sheet"><img class="lt" src="thumbs/Groups-light.webp" alt="" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Groups-dark.webp" alt="" loading="lazy"></span><span class="sheet"><img class="lt" src="thumbs/Limits-light.webp" alt="" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Limits-dark.webp" alt="" loading="lazy"></span><span class="sheet"><img class="lt" src="thumbs/Induction-light.webp" alt="" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Induction-dark.webp" alt="" loading="lazy"></span><span class="sheet"><img class="lt" src="thumbs/Euclid-light.webp" alt="" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Euclid-dark.webp" alt="" loading="lazy"></span></span>
+<span class="cap"><span class="t">13 more</span></span></button>
+<div class="card more">
+<a class="go" href="view.html#file=Euclid&amp;proof=infinitude_of_primes" title="A single, self-contained proof that for every N there is a prime exceeding N. It inlines two ideas as nested sub-proofs, so the whole argument renders as one large proof tree."><span class="thumb"><img class="lt" src="thumbs/Euclid-light.webp" alt="The proof tree of infinitude_of_primes" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Euclid-dark.webp" alt="" loading="lazy"></span>
+<span class="cap"><span class="t">Infinitely many primes</span></span></a><a class="dl" href="export/Euclid.html" download title="One-file copy (870 KB)" aria-label="Download Infinitely many primes as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=Induction&amp;proof=two_pow_mul_odd" data-read="Induction" title="Ordinary induction twice — Gauss&#39;s sum and Bernoulli&#39;s inequality — and then strong induction, where the step may use ANY smaller case: every positive number is a power of two times an odd number."><span class="thumb"><img class="lt" src="thumbs/Induction-light.webp" alt="The proof tree of two_pow_mul_odd" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Induction-dark.webp" alt="" loading="lazy"></span>
+<div class="card more">
+<a class="go" href="view.html#file=Induction&amp;proof=two_pow_mul_odd" title="Ordinary induction twice — Gauss&#39;s sum and Bernoulli&#39;s inequality — and then strong induction, where the step may use ANY smaller case: every positive number is a power of two times an odd number."><span class="thumb"><img class="lt" src="thumbs/Induction-light.webp" alt="The proof tree of two_pow_mul_odd" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Induction-dark.webp" alt="" loading="lazy"></span>
 <span class="cap"><span class="t">Three kinds of induction</span><span class="n">3 proofs</span></span></a><a class="dl" href="export/Induction.html" download title="One-file copy (951 KB)" aria-label="Download Three kinds of induction as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=Limits&amp;proof=convergesTo_unique" data-read="Limits" title="Sequences and limits from first principles: the ε–N definition written out, then the two facts every analysis course proves first. Watch how each proof is shaped by its quantifiers — an ε is handed in, an N is handed back."><span class="thumb"><img class="lt" src="thumbs/Limits-light.webp" alt="The proof tree of convergesTo_unique" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Limits-dark.webp" alt="" loading="lazy"></span>
+<div class="card more">
+<a class="go" href="view.html#file=Limits&amp;proof=convergesTo_unique" title="Sequences and limits from first principles: the ε–N definition written out, then the two facts every analysis course proves first. Watch how each proof is shaped by its quantifiers — an ε is handed in, an N is handed back."><span class="thumb"><img class="lt" src="thumbs/Limits-light.webp" alt="The proof tree of convergesTo_unique" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Limits-dark.webp" alt="" loading="lazy"></span>
 <span class="cap"><span class="t">Limits, ε by ε</span><span class="n">2 proofs</span></span></a><a class="dl" href="export/Limits.html" download title="One-file copy (1233 KB)" aria-label="Download Limits, ε by ε as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=Groups&amp;proof=mul_comm_of_sq_eq_one" data-read="Groups" title="Two short computations from the axioms of a group, each a single chain of equalities — the shape most algebra proofs take. In the tree a calc draws as a ledger: one row per step, each with the fact that justifies it."><span class="thumb"><img class="lt" src="thumbs/Groups-light.webp" alt="The proof tree of mul_comm_of_sq_eq_one" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Groups-dark.webp" alt="" loading="lazy"></span>
+<div class="card more">
+<a class="go" href="view.html#file=Groups&amp;proof=mul_comm_of_sq_eq_one" title="Two short computations from the axioms of a group, each a single chain of equalities — the shape most algebra proofs take. In the tree a calc draws as a ledger: one row per step, each with the fact that justifies it."><span class="thumb"><img class="lt" src="thumbs/Groups-light.webp" alt="The proof tree of mul_comm_of_sq_eq_one" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Groups-dark.webp" alt="" loading="lazy"></span>
 <span class="cap"><span class="t">A first taste of group theory</span><span class="n">2 proofs</span></span></a><a class="dl" href="export/Groups.html" download title="One-file copy (809 KB)" aria-label="Download A first taste of group theory as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=SchroederBernstein&amp;proof=sb_injective" data-read="SchroederBernstein" title="If A injects into B and B injects into A, then A and B are in bijection — &quot;the same size&quot;, even for infinite sets. Cantor conjectured it; Dedekind, Bernstein and Schröder proved it. This file builds it from the set theory it rests on: images and preimages, inverse functions, then two proofs."><span class="thumb"><img class="lt" src="thumbs/SchroederBernstein-light.webp" alt="The proof tree of sb_injective" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/SchroederBernstein-dark.webp" alt="" loading="lazy"></span>
-<span class="cap"><span class="t">The Schröder–Bernstein theorem, from the ground up</span><span class="n">15 proofs</span></span></a><a class="dl" href="export/SchroederBernstein.html" download title="One-file copy (2513 KB)" aria-label="Download The Schröder–Bernstein theorem, from the ground up as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
+<div class="card more">
+<a class="go" href="view.html#file=SchroederBernstein&amp;proof=sb_injective" title="If A injects into B and B injects into A, then A and B are in bijection — &quot;the same size&quot;, even for infinite sets. Cantor conjectured it; Dedekind, Bernstein and Schröder proved it. This file builds it from the set theory it rests on: images and preimages, inverse functions, then two proofs."><span class="thumb"><img class="lt" src="thumbs/SchroederBernstein-light.webp" alt="The proof tree of sb_injective" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/SchroederBernstein-dark.webp" alt="" loading="lazy"></span>
+<span class="cap"><span class="t">Schröder–Bernstein, from the ground up</span><span class="n">15 proofs</span></span></a><a class="dl" href="export/SchroederBernstein.html" download title="One-file copy (2513 KB)" aria-label="Download Schröder–Bernstein, from the ground up as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
 </div>
-<h3>From Mathlib</h3>
-<div class="grid">
-<div class="card">
-<a class="go" href="view.html#file=Konigsberg&amp;proof=not_even_degree_iff" data-read="Konigsberg" title="We show that a graph that represents the islands and mainlands of Königsberg and seven bridges between them has no Eulerian trail."><span class="thumb"><img class="lt" src="thumbs/Konigsberg-light.webp" alt="The proof tree of not_even_degree_iff" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Konigsberg-dark.webp" alt="" loading="lazy"></span>
-<span class="cap"><span class="t">The Königsberg bridges problem</span><span class="n">7 proofs</span></span></a><a class="dl" href="export/Konigsberg.html" download title="One-file copy (970 KB)" aria-label="Download The Königsberg bridges problem as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
+<h2 class="more">From Mathlib</h2>
+<div class="grid small more">
+<div class="card more">
+<a class="go" href="view.html#file=Konigsberg&amp;proof=not_even_degree_iff" title="We show that a graph that represents the islands and mainlands of Königsberg and seven bridges between them has no Eulerian trail."><span class="thumb"><img class="lt" src="thumbs/Konigsberg-light.webp" alt="The proof tree of not_even_degree_iff" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/Konigsberg-dark.webp" alt="" loading="lazy"></span>
+<span class="cap"><span class="t">The bridges of Königsberg</span><span class="n">7 proofs</span></span></a><a class="dl" href="export/Konigsberg.html" download title="One-file copy (970 KB)" aria-label="Download The bridges of Königsberg as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=InverseTriangleSum&amp;proof=Theorems100.inverse_triangle_sum" data-read="InverseTriangleSum" title="This file proves Theorem 42 from the 100 Theorems List."><span class="thumb"><img class="lt" src="thumbs/InverseTriangleSum-light.webp" alt="The proof tree of Theorems100.inverse_triangle_sum" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/InverseTriangleSum-dark.webp" alt="" loading="lazy"></span>
-<span class="cap"><span class="t">Sum of the Reciprocals of the Triangular Numbers</span></span></a><a class="dl" href="export/InverseTriangleSum.html" download title="One-file copy (789 KB)" aria-label="Download Sum of the Reciprocals of the Triangular Numbers as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
+<div class="card more">
+<a class="go" href="view.html#file=InverseTriangleSum&amp;proof=Theorems100.inverse_triangle_sum" title="This file proves Theorem 42 from the 100 Theorems List."><span class="thumb"><img class="lt" src="thumbs/InverseTriangleSum-light.webp" alt="The proof tree of Theorems100.inverse_triangle_sum" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/InverseTriangleSum-dark.webp" alt="" loading="lazy"></span>
+<span class="cap"><span class="t">Reciprocals of the triangular numbers</span></span></a><a class="dl" href="export/InverseTriangleSum.html" download title="One-file copy (789 KB)" aria-label="Download Reciprocals of the triangular numbers as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=BirthdayProblem&amp;proof=birthday_measure" data-read="BirthdayProblem" title="This file proves Theorem 93 from the 100 Theorems List."><span class="thumb"><img class="lt" src="thumbs/BirthdayProblem-light.webp" alt="The proof tree of birthday_measure" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/BirthdayProblem-dark.webp" alt="" loading="lazy"></span>
-<span class="cap"><span class="t">Birthday Problem</span><span class="n">4 proofs</span></span></a><a class="dl" href="export/BirthdayProblem.html" download title="One-file copy (930 KB)" aria-label="Download Birthday Problem as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
+<div class="card more">
+<a class="go" href="view.html#file=BirthdayProblem&amp;proof=birthday_measure" title="This file proves Theorem 93 from the 100 Theorems List."><span class="thumb"><img class="lt" src="thumbs/BirthdayProblem-light.webp" alt="The proof tree of birthday_measure" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/BirthdayProblem-dark.webp" alt="" loading="lazy"></span>
+<span class="cap"><span class="t">The birthday problem</span><span class="n">4 proofs</span></span></a><a class="dl" href="export/BirthdayProblem.html" download title="One-file copy (930 KB)" aria-label="Download The birthday problem as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=PerfectNumbers&amp;proof=eq_two_pow_mul_odd" data-read="PerfectNumbers" title="This file proves Theorem 70 from the 100 Theorems List."><span class="thumb"><img class="lt" src="thumbs/PerfectNumbers-light.webp" alt="The proof tree of eq_two_pow_mul_odd" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/PerfectNumbers-dark.webp" alt="" loading="lazy"></span>
-<span class="cap"><span class="t">Perfect Numbers</span><span class="n">7 proofs</span></span></a><a class="dl" href="export/PerfectNumbers.html" download title="One-file copy (1698 KB)" aria-label="Download Perfect Numbers as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
+<div class="card more">
+<a class="go" href="view.html#file=PerfectNumbers&amp;proof=eq_two_pow_mul_odd" title="This file proves Theorem 70 from the 100 Theorems List."><span class="thumb"><img class="lt" src="thumbs/PerfectNumbers-light.webp" alt="The proof tree of eq_two_pow_mul_odd" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/PerfectNumbers-dark.webp" alt="" loading="lazy"></span>
+<span class="cap"><span class="t">Perfect numbers</span><span class="n">7 proofs</span></span></a><a class="dl" href="export/PerfectNumbers.html" download title="One-file copy (1698 KB)" aria-label="Download Perfect numbers as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=HeronsFormula&amp;proof=heron" data-read="HeronsFormula" title="This file proves Theorem 57 from the 100 Theorems List, also known as Heron&#39;s formula, which gives the area of a triangle based only on its three sides&#39; lengths."><span class="thumb"><img class="lt" src="thumbs/HeronsFormula-light.webp" alt="The proof tree of heron" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/HeronsFormula-dark.webp" alt="" loading="lazy"></span>
-<span class="cap"><span class="t">Freek № 57: Heron&#39;s Formula</span></span></a><a class="dl" href="export/HeronsFormula.html" download title="One-file copy (1397 KB)" aria-label="Download Freek № 57: Heron&#39;s Formula as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
+<div class="card more">
+<a class="go" href="view.html#file=HeronsFormula&amp;proof=heron" title="This file proves Theorem 57 from the 100 Theorems List, also known as Heron&#39;s formula, which gives the area of a triangle based only on its three sides&#39; lengths."><span class="thumb"><img class="lt" src="thumbs/HeronsFormula-light.webp" alt="The proof tree of heron" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/HeronsFormula-dark.webp" alt="" loading="lazy"></span>
+<span class="cap"><span class="t">Heron&#39;s formula</span></span></a><a class="dl" href="export/HeronsFormula.html" download title="One-file copy (1397 KB)" aria-label="Download Heron&#39;s formula as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=AscendingDescendingSequences&amp;proof=erdos_szekeres" data-read="AscendingDescendingSequences" title="This file proves Theorem 73 from the 100 Theorems List, also known as the Erdős–Szekeres theorem: given a sequence of more than r  s distinct values, there is an increasing sequence of length longer than r or a decreasing sequence of length longer than s."><span class="thumb"><img class="lt" src="thumbs/AscendingDescendingSequences-light.webp" alt="The proof tree of erdos_szekeres" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/AscendingDescendingSequences-dark.webp" alt="" loading="lazy"></span>
+<div class="card more">
+<a class="go" href="view.html#file=AscendingDescendingSequences&amp;proof=erdos_szekeres" title="This file proves Theorem 73 from the 100 Theorems List, also known as the Erdős–Szekeres theorem: given a sequence of more than r  s distinct values, there is an increasing sequence of length longer than r or a decreasing sequence of length longer than s."><span class="thumb"><img class="lt" src="thumbs/AscendingDescendingSequences-light.webp" alt="The proof tree of erdos_szekeres" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/AscendingDescendingSequences-dark.webp" alt="" loading="lazy"></span>
 <span class="cap"><span class="t">Erdős–Szekeres theorem</span><span class="n">4 proofs</span></span></a><a class="dl" href="export/AscendingDescendingSequences.html" download title="One-file copy (1339 KB)" aria-label="Download Erdős–Szekeres theorem as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=SumOfPrimeReciprocalsDiverges&amp;proof=Real.tendsto_sum_one_div_prime_atTop" data-read="SumOfPrimeReciprocalsDiverges" title="This file proves Theorem 81 from the 100 Theorems List. The theorem states that the sum of the reciprocals of all prime numbers diverges. The formalization follows Erdős&#39;s proof by upper and lower estimates."><span class="thumb"><img class="lt" src="thumbs/SumOfPrimeReciprocalsDiverges-light.webp" alt="The proof tree of Real.tendsto_sum_one_div_prime_atTop" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/SumOfPrimeReciprocalsDiverges-dark.webp" alt="" loading="lazy"></span>
-<span class="cap"><span class="t">Divergence of the Prime Reciprocal Series</span><span class="n">6 proofs</span></span></a><a class="dl" href="export/SumOfPrimeReciprocalsDiverges.html" download title="One-file copy (2151 KB)" aria-label="Download Divergence of the Prime Reciprocal Series as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
+<div class="card more">
+<a class="go" href="view.html#file=SumOfPrimeReciprocalsDiverges&amp;proof=Real.tendsto_sum_one_div_prime_atTop" title="This file proves Theorem 81 from the 100 Theorems List. The theorem states that the sum of the reciprocals of all prime numbers diverges. The formalization follows Erdős&#39;s proof by upper and lower estimates."><span class="thumb"><img class="lt" src="thumbs/SumOfPrimeReciprocalsDiverges-light.webp" alt="The proof tree of Real.tendsto_sum_one_div_prime_atTop" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/SumOfPrimeReciprocalsDiverges-dark.webp" alt="" loading="lazy"></span>
+<span class="cap"><span class="t">The prime reciprocals diverge</span><span class="n">6 proofs</span></span></a><a class="dl" href="export/SumOfPrimeReciprocalsDiverges.html" download title="One-file copy (2151 KB)" aria-label="Download The prime reciprocals diverge as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
-<div class="card">
-<a class="go" href="view.html#file=ZagierTwoSquares&amp;proof=Nat.Prime.sq_add_sq'" data-read="ZagierTwoSquares" title="&quot;The involution on the finite set S = {(x, y, z) : ℕ × ℕ × ℕ | x ^ 2 + 4  y  z = p} defined by  (x, y, z) ↦ (x + 2  z, z, y - x - z) if x &lt; y - z (2  y - x, y, x - y + z) if y - z &lt; x &lt; 2  y (x - 2  y, x - y + z, y) if x &gt; 2  y  has exactly one fixed point, so |S| is odd and the involution defined by (x, y, z) ↦ (x, z, y) also has a fixed point.&quot; — Don Zagier"><span class="thumb"><img class="lt" src="thumbs/ZagierTwoSquares-light.webp" alt="The proof tree of Nat.Prime.sq_add_sq&#39;" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/ZagierTwoSquares-dark.webp" alt="" loading="lazy"></span>
-<span class="cap"><span class="t">Zagier&#39;s &quot;one-sentence proof&quot; of Fermat&#39;s theorem on sums of two squares</span><span class="n">12 proofs</span></span></a><a class="dl" href="export/ZagierTwoSquares.html" download title="One-file copy (2951 KB)" aria-label="Download Zagier&#39;s &quot;one-sentence proof&quot; of Fermat&#39;s theorem on sums of two squares as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
+<div class="card more">
+<a class="go" href="view.html#file=ZagierTwoSquares&amp;proof=Nat.Prime.sq_add_sq'" title="&quot;The involution on the finite set S = {(x, y, z) : ℕ × ℕ × ℕ | x ^ 2 + 4  y  z = p} defined by  (x, y, z) ↦ (x + 2  z, z, y - x - z) if x &lt; y - z (2  y - x, y, x - y + z) if y - z &lt; x &lt; 2  y (x - 2  y, x - y + z, y) if x &gt; 2  y  has exactly one fixed point, so |S| is odd and the involution defined by (x, y, z) ↦ (x, z, y) also has a fixed point.&quot; — Don Zagier"><span class="thumb"><img class="lt" src="thumbs/ZagierTwoSquares-light.webp" alt="The proof tree of Nat.Prime.sq_add_sq&#39;" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/ZagierTwoSquares-dark.webp" alt="" loading="lazy"></span>
+<span class="cap"><span class="t">Fermat&#39;s two squares, Zagier&#39;s proof</span><span class="n">12 proofs</span></span></a><a class="dl" href="export/ZagierTwoSquares.html" download title="One-file copy (2951 KB)" aria-label="Download Fermat&#39;s two squares, Zagier&#39;s proof as one file"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"/></svg></a>
 </div>
 </div>
+</div>
+<script>(function(){var g=document.getElementById("gallery");g.classList.add("piled");g.querySelector(".pile").onclick=function(){g.classList.remove("piled")}})()</script>
 </main>
 <footer><a href="https://github.com/aidanmaney/ramify-lean4/blob/main/INSTALL.md">Install guide</a> · <a href="https://github.com/aidanmaney/ramify-lean4">Source</a></footer>
 <script>
-(function () {
-  var p = document.getElementById("play");
-  if (!p || !matchMedia("(min-width: 900px)").matches) return;
-  var f = document.createElement("iframe");
-  f.src = "playground.html?embed";
-  f.title = "The Ramify playground";
-  f.loading = "lazy";
-  p.replaceChildren(f);
-  // A proof's card opens it in the frame (the playground's read-only pick),
-  // a modified click still opens the viewer.
-  document.querySelectorAll("a[data-read]").forEach(function (a) {
-    a.addEventListener("click", function (e) {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      try { f.contentWindow.location.hash = "t=" + encodeURIComponent("read:" + a.dataset.read); }
-      catch (err) { f.src = "playground.html?embed#t=" + encodeURIComponent("read:" + a.dataset.read); }
-      p.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  });
-})();
 document.getElementById("theme").onclick = function () {
   var r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   r.dataset.theme = dark ? "light" : "dark";
   try { localStorage.setItem("ramify-viewer-theme", r.dataset.theme); } catch (e) {}
 };
-// The embedded playground's own toggle: follow it.
-addEventListener("storage", function (e) {
-  if (e.key !== "ramify-viewer-theme") return;
-  if (e.newValue) document.documentElement.dataset.theme = e.newValue;
-  else delete document.documentElement.dataset.theme;
-});
 </script>
 </body>
 </html>
