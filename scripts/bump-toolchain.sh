@@ -15,9 +15,8 @@
 #   * the docs that state the current pins (INSTALL.md, docs/README.main.md,
 #     README.md, CONTRIBUTING.md, NOTICE, CLAUDE.md, dist/lakefile.toml's note)
 #
-# Paperproof stays pinned to its commit: upstream moved to the module system, so
-# a newer rev is a decision, not a bump. If the build fails because of it, the
-# bump's pull request says so.
+# Paperproof is no longer a dependency (its parser is adapted into
+# lean/ProofTreeParse.lean), so nothing else is pinned beside ProofWidgets.
 #
 # What does NOT move: the playground's WebAssembly engine (scripts/wasm/), which
 # carries its own Lean patches for v4.32.2 and is rebuilt on its own schedule.
@@ -104,7 +103,7 @@ swap NOTICE "what Mathlib $old itself pins" "what Mathlib $new itself pins"
 swap CLAUDE.md "Toolchain **Lean $old**, Mathlib \`$old\`" "Toolchain **Lean $new**, Mathlib \`$new\`"
 
 if [ "$lake_update" = 1 ]; then
-  # dist/: ProofWidgets moves, Paperproof stays on its commit.
+  # dist/: ProofWidgets moves.
   (cd dist && lake update)
   # lean/: Mathlib moves. Skip Mathlib's post-update cache download (gigabytes
   # of oleans nothing here needs to rewrite a manifest).

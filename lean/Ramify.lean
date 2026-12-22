@@ -1,5 +1,5 @@
 import Lean
-import Services.BetterParser
+import ProofTreeParse
 import ProofTreeComments
 import ProofTreeRecover
 import ProofTreeHarvest
@@ -20,8 +20,8 @@ structure TacticTokenInfo where
   deriving Server.RpcEncodable
 
 structure ProofTreeData where
-  steps       : List Paperproof.Services.ProofStep
-  allGoals    : List Paperproof.Services.GoalInfo
+  steps       : List ProofTree.Parse.ProofStep
+  allGoals    : List ProofTree.Parse.GoalInfo
   taggedGoals : Array TaggedGoalEntry := #[]
 
   comments    : Array SourceComment := #[]
@@ -419,7 +419,7 @@ private def tokenInfoAt (env : Environment) (stx : Syntax) (hoverIdx : HoverInde
         (.text (String.Pos.Raw.extract src tb tend)) }, refCache)
 
 def mkTreePayload (snap : Snapshots.Snapshot) (fileMap : FileMap)
-    (parsed : Paperproof.Services.Result)
+    (parsed : ProofTree.Parse.Result)
     (errorPositions : Array Lsp.Position) (treeDiags : Array TreeDiag) :
     RequestM ProofTreeData := do
 
@@ -428,7 +428,7 @@ def mkTreePayload (snap : Snapshots.Snapshot) (fileMap : FileMap)
     let parsed := Recover.closeHiddenFinishers fileMap snap.infoTree parsed
     let fixup := labelFixup fileMap snap.infoTree (extra := some snap.stx)
     let remapped := { parsed with
-      steps := parsed.steps.map fun (s : Paperproof.Services.ProofStep) =>
+      steps := parsed.steps.map fun (s : ProofTree.Parse.ProofStep) =>
         { s with tacticString := fixup.apply s.position.start s.tacticString } }
 
     let slots := tacticSlots fileMap snap.infoTree (extra := some snap.stx)

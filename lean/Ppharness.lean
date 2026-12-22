@@ -1,10 +1,10 @@
 import Lean
-import Services.BetterParser
+import ProofTreeParse
 import ProofTreeComments
 import ProofTreeRecover
 import ProofTreeHarvest
 
-open Lean Elab Paperproof.Services
+open Lean Elab ProofTree.Parse
 
 namespace Ppharness
 

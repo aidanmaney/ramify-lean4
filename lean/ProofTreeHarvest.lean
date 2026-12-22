@@ -1,5 +1,5 @@
 import Lean
-import Services.BetterParser
+import ProofTreeParse
 import ProofTreeComments
 import ProofTreeRecover
 import ProofTreeBake
@@ -268,10 +268,10 @@ def HoverIndex.innermost (idx : HoverIndex) (p : Nat)
 
 /-- The printed type each goal id SHOULD have — the least-mvar'd print the
 parser saw — which `collectTaggedGoals` prefers among a goal's candidates. -/
-def wantedGoalTypes (allGoals : List Paperproof.Services.GoalInfo)
-    (steps : List Paperproof.Services.ProofStep) : Std.HashMap String String := Id.run do
+def wantedGoalTypes (allGoals : List ProofTree.Parse.GoalInfo)
+    (steps : List ProofTree.Parse.ProofStep) : Std.HashMap String String := Id.run do
   let mut out : Std.HashMap String String := {}
-  let offer (out : Std.HashMap String String) (g : Paperproof.Services.GoalInfo) :=
+  let offer (out : Std.HashMap String String) (g : ProofTree.Parse.GoalInfo) :=
     let key := g.id.name.toString
     match out[key]? with
     | some cur =>
@@ -342,7 +342,7 @@ structure EditHarvest where
 header with its three signature cuts, for one declaration's command syntax
 `stx` and info tree. `steps` are the harvested steps AFTER recovery. -/
 def harvestEdits (env : Environment) (fileMap : FileMap) (stx : Syntax)
-    (tree : InfoTree) (steps : List Paperproof.Services.ProofStep)
+    (tree : InfoTree) (steps : List ProofTree.Parse.ProofStep)
     (slots : Array TacticSlot) (calcChains : Array CalcChain) :
     IO EditHarvest := do
     let allTokens := semanticTokensFor fileMap stx tree
