@@ -2,10 +2,10 @@ import Ppharness
 
 open Lean Ppharness
 
-def emitForSource (src : String) (fileName : String) (traces lint widgetData : Bool) :
+def emitForSource (src : String) (fileName : String) (traces lint widgetData wire2 : Bool) :
     IO Unit := do
   let objs ← parseSource src fileName (traces := traces) (lint := lint)
-    (widgetData := widgetData)
+    (widgetData := widgetData) (wire2 := wire2)
   for obj in objs do
 
     IO.println (Json.mkObj [("file", toJson fileName), ("data", obj)]).compress
@@ -24,17 +24,20 @@ unsafe def main (args : List String) : IO Unit := do
   -- token hovers BAKED to plain strings — for the static viewer
   -- (`web/scripts/publish.mjs`). Off for `gen.sh`, so the corpus is unchanged.
   let widgetData := args.contains "--widget-data"
+  -- `--wire2` adds the PROTOTYPE v2 payload (ProofTreeWire.lean) as `v2`
+  -- beside each record's `proof`. Nothing reads it but `probe wire2`.
+  let wire2 := args.contains "--wire2"
   match args.filter (!·.startsWith "--") with
   | [] =>
 
       let src ← (← IO.getStdin).readToEnd
-      emitForSource src "<stdin>" traces lint widgetData
+      emitForSource src "<stdin>" traces lint widgetData wire2
   | paths =>
 
       for path in paths do
         try
           enableInitializersExecution
           let src ← IO.FS.readFile path
-          emitForSource src path traces lint widgetData
+          emitForSource src path traces lint widgetData wire2
         catch e =>
           (← IO.getStderr).putStrLn s!"[ppharness] {path}: {e.toString}"

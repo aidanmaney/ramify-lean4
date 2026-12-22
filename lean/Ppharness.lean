@@ -3,6 +3,7 @@ import ProofTreeParse
 import ProofTreeComments
 import ProofTreeRecover
 import ProofTreeHarvest
+import ProofTreeWire
 
 open Lean Elab ProofTree.Parse
 
@@ -152,7 +153,7 @@ def widgetDataFor (env : Environment) (fileMap : FileMap) (tree : InfoTree)
 
 def parseSource (src : String) (fileName : String := "<ppharness>")
     (traces : Bool := false) (lint : Bool := false)
-    (widgetData : Bool := false) : IO (Array Json) := do
+    (widgetData : Bool := false) (wire2 : Bool := false) : IO (Array Json) := do
 
   initSearchPath (← findSysroot)
   let inputCtx := Parser.mkInputContext src fileName
@@ -275,8 +276,14 @@ def parseSource (src : String) (fileName : String := "<ppharness>")
             else pure base
           -- The declaration's name, where it has one: what a page links to.
           let name? := ProofTree.Recover.commandStx? tree >>= ProofTree.declName?
+          -- `--wire2`: the PROTOTYPE normalised shape (ProofTreeWire.lean)
+          -- beside the old record, built from the same finished harvest.
+          let v2 := if wire2 then
+              [("v2", (ProofTree.Wire.build r branches (ProofTree.hypOrigins r.steps)
+                recov.recovered slots declRange name?).json)]
+            else []
           out := out.push (Json.mkObj
-            ([("index", toJson idx), ("proof", proof)] ++
+            ([("index", toJson idx), ("proof", proof)] ++ v2 ++
               (if widgetData then
                 [("name", match name? with
                   | some n => toJson n.toString

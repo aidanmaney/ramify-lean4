@@ -51,6 +51,11 @@ name = "ProofTreeBake"
 [[lean_lib]]
 name = "ProofTreeHarvest"
 
+# --- Wire v2, PROTOTYPE (file: ProofTreeWire.lean): the normalised payload ---
+# `ppharness --wire2` emits it beside each record; nothing else reads it yet.
+[[lean_lib]]
+name = "ProofTreeWire"
+
 # --- Our reusable parsing library (file: Ppharness.lean) ---
 [[lean_lib]]
 name = "Ppharness"
