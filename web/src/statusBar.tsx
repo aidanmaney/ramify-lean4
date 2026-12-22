@@ -698,7 +698,7 @@ export function StatusBar({
   return (
     // THE STATUS BAND (2026-10-04): VS Code's status bar, docked on the
     // frame's bottom edge, edge to edge, opaque, no radius, no shadow, and
-    // since 2026-10-05 VS Code's 22px with its top border drawn inside (an
+    // since 2026-10-05 one fixed row (`BAR_H`) with its top border drawn inside (an
     // inset shadow, as the workbench overlays `statusBar.border`). The
     // tree's frame ends above it (the view gives up `band`), so nothing
     // paints under it. Restart File lives on the rail (2026-12-22).

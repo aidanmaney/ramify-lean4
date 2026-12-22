@@ -81,7 +81,7 @@ export const PILL_BTN: CSSProperties = {
 };
 
 /* THE STATUS BAND (2026-10-04; 2026-10-05) — one full-width band docked on the
-frame's bottom edge, VS Code's status bar, `BAR_H` (22) tall with its top
+frame's bottom edge, VS Code's status bar, `BAR_H` (26) tall with its top
 border drawn INSIDE that height (VS Code draws `statusBar.border` as an
 overlay too).
 
@@ -109,9 +109,11 @@ export const RAIL_GAP = 8;
 /** The gap between the band's top and the message strip's bottom. */
 export const DIAG_STRIP_GAP = 4;
 
-// The band's one row: VS Code's status bar, 22, its top border included.
-// See BAR_ITEM_H for why every height here is fixed.
-export const BAR_H = 22;
+// The band's one row, its top border included. VS Code's status bar is 22;
+// this one is 26 (owner, 2026-12-22: "needs a little more padding"), because
+// an item with something on is OUTLINED here, and an 18px outline in 22 stood
+// 2px off the border. See BAR_ITEM_H for why every height here is fixed.
+export const BAR_H = 26;
 
 // The gap between items, and the band's own side padding.
 export const STATUS_GAP = 4;
