@@ -602,11 +602,9 @@ export function StatusBar({
     setWords(got);
     // Names only on top of a row whose every value already fits: they are
     // the first thing to go, before any value does.
-    let gotNamed = 0;
-    if (got === n) {
-      gotNamed = n;
-      while (gotNamed > 0 && !fitsWith(n, dw, swLadder, gotNamed)) gotNamed--;
-    }
+    // ALL OR NOTHING (owner, 2026-12-22): a row where Layout and Context
+    // wore `Name:` and Comments did not read as two kinds of item.
+    const gotNamed = got === n && fitsWith(n, dw, swLadder, n) ? n : 0;
     setNamed(gotNamed);
     /* THE STATUS READOUT IS THE LAST ITEM TO GO. It is state, not a setting,
     so it keeps its place until the settings have compacted as far as they
