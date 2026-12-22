@@ -112,7 +112,7 @@ partial def collectNumberTokens (stx : Syntax) : Array FileWorker.LeanSemanticTo
   | .atom info val =>
 
     if val.length > 0 && val.front.isDigit && (info matches .original ..) then
-      #[{ stx, type := Lsp.SemanticTokenType.number }]
+      (FileWorker.LeanSemanticToken.ofSyntax? stx .number).toArray
     else #[]
   | .node _ _ args => args.flatMap collectNumberTokens
   | _ => #[]
@@ -121,8 +121,8 @@ partial def collectNumberTokens (stx : Syntax) : Array FileWorker.LeanSemanticTo
 -- what appears in a step's reference list are the same set of identifiers, by
 -- construction rather than by two matching guards.
 def collectConstIdentTokens (tree : InfoTree) : Array FileWorker.LeanSemanticToken :=
-  (constIdentNodes tree).toArray.map fun (stx, _) =>
-    { stx, type := Lsp.SemanticTokenType.function }
+  (constIdentNodes tree).toArray.filterMap fun (stx, _) =>
+    FileWorker.LeanSemanticToken.ofSyntax? stx .function
 
 def semanticTokensFor (fileMap : FileMap) (stx : Syntax) (tree : InfoTree)
     : Array FileWorker.AbsoluteLspSemanticToken :=

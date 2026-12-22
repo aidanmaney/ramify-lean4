@@ -144,7 +144,7 @@ pushes. See [Distribution](#distribution).
 
 ## Toolchain
 
-Pinned to **Lean v4.35.0** (`lean/lean-toolchain`), with Mathlib at the matching
+Pinned to **Lean v4.37.1** (`lean/lean-toolchain`), with Mathlib at the matching
 tag. Paperproof is no longer a dependency (its parser is adapted into
 `lean/ProofTreeParse.lean`), so ProofWidgets is the only Lake requirement of
 the installable package.
