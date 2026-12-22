@@ -191,8 +191,12 @@ async function treeShot(page, url, out) {
 /** The playground's card: the page itself with a proof under way — its own
  `?start=almost` (the theorem's worked proof minus the last line, replayed
  as real text), so the picture is what the landing page's frame opens on. */
+const PG_W = 1200;
+const PG_H = 770;
 async function playgroundShot(page, url, out) {
-  await page.setViewportSize({ width: HERO_W / 2, height: 820 });
+  // PG_W × PG_H: the whole proof, in a shape that leaves the index's title and
+  // link on the same screen (publish.mjs, `.hero img`).
+  await page.setViewportSize({ width: PG_W, height: PG_H });
   await page.goto(url);
   await page.waitForSelector("[data-ptw-scroll] svg");
   // The index's hero is this picture and nothing else: the source and the

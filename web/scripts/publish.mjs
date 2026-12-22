@@ -393,12 +393,13 @@ a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1
 .top { display: flex; justify-content: flex-end; align-items: center; gap: 18px; max-width: 1040px; margin: 0 auto; padding: 14px 16px 0; }
 #theme { background: none; border: 0; color: var(--dim); width: 30px; height: 30px; cursor: pointer; display: grid; place-items: center; }
 main { max-width: 1040px; margin: 0 auto; padding: 0 16px 80px; }
-h1 { font-size: clamp(44px, 8vw, 76px); line-height: 1.1; font-weight: 300; color: var(--title); text-align: center; margin: clamp(20px, 4vw, 48px) 0 0; }
-.sub { font-size: clamp(18px, 3vw, 26px); line-height: 1.35; text-align: center; text-wrap: balance; margin: 10px 0 clamp(36px, 6vw, 64px); }
+h1 { font-size: clamp(44px, 8vw, 76px); line-height: 1.1; font-weight: 300; color: var(--title); text-align: center; margin: clamp(0px, 1.5vh, 24px) 0 0; }
+.sub { font-size: clamp(18px, 3vw, 26px); line-height: 1.35; text-align: center; text-wrap: balance; margin: 4px 0 clamp(20px, 3vh, 36px); }
 .hero { display: block; text-align: center; }
-.hero img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--card-shadow); }
+/* the picture gives way to the window's height, so the title above it and the link under it are on the first screen with it */
+.hero img { display: block; width: min(100%, max(560px, (100svh - 268px) * 1.72)); margin: 0 auto; height: auto; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--card-shadow); }
 .hero .dk, .thumb .dk { display: none; }
-.hero .open { display: inline-block; margin-top: 18px; font-size: 20px; }
+.hero .open { display: inline-block; margin-top: 14px; font-size: 20px; }
 .hero + .hero { margin-top: 88px; }
 .hero + .gallery { margin-top: 96px; }
 h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 300; color: var(--title); text-align: center; margin: 88px 0 28px; }
