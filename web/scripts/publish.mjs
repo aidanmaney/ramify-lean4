@@ -318,14 +318,13 @@ function indexPage(entries, hero, pg = null) {
   const card = (e) => {
     const doc = fileDoc(e.payload.source);
     const title = e.title ?? (doc ? doc.title : e.payload.file);
-    const n = e.payload.proofs.length;
     const tip = doc?.blurb ? doc.blurb.replace(/[`*]|\]\([^)]*\)|\[/g, "") : e.payload.file;
     const dl = e.exportBytes
       ? `<a class="dl" href="export/${encodeURIComponent(e.name)}.html" download title="One-file copy (${kb(e.exportBytes)})" aria-label="Download ${esc(title)} as one file">${DOWNLOAD_SVG}</a>`
       : "";
     return `<div class="card">
 <a class="go" href="${viewHref(e.name, e.featured)}" title="${esc(tip)}"><span class="thumb">${pic(e.name, `The proof tree of ${e.featured}`)}</span>
-<span class="cap"><span class="t">${inlineMd(title)}</span>${n > 1 ? `<span class="n">${n} proofs</span>` : ""}</span></a>${dl}
+<span class="cap"><span class="t">${inlineMd(title)}</span></span></a>${dl}
 </div>`;
   };
   const groups = [];
@@ -446,7 +445,6 @@ h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 300; color: var(--title);
 .cap { display: block; text-align: center; padding: 10px 4px 0; }
 .t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .t code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--code); }
-.n { display: block; color: var(--dim); font-size: 14px; }
 .dl { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; display: grid; place-items: center; background: var(--page-bg); color: var(--dim); opacity: 0; transition: opacity .15s; }
 .card:hover .dl, .dl:focus-visible { opacity: 1; }
 .dl:hover { color: var(--link); }
