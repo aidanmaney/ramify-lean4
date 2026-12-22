@@ -45,7 +45,7 @@ const FOLLOW_MS = 130;
 // and the node being edited IS accented (the first click of the double-click
 // seeds clickAccent), so the drawn outline's outer edge sits at rect ±
 // EDIT_STROKE/2. The overlay's 2px border COINCIDES with that outline, which
-// is why the foreignObject is expanded by half a stroke on every side.
+// is why the overlay is expanded by half a stroke on every side.
 export const EDIT_STROKE = 2;
 
 /** A node box's corner radius: a tactic is the tighter card, a goal the
@@ -67,7 +67,8 @@ export function nodeBoxFill(d: LayoutNode): string {
 
 // Every layer of the editor shares the overlay's ONE grid cell (EDIT_CELL) and
 // stacks by DOM order — never `position` or `z-index`: WebKit paints a
-// positioned element inside a <foreignObject> against the wrong origin, so the
+// positioned element inside a <foreignObject> (where the editor lived until
+// 2026-12) against the wrong origin, so the
 // field opened, took focus and was nowhere on screen (Safari, 2026-10-25).
 export const EDIT_CELL = "1 / 1";
 /** Where what hangs below the box (completion list, empty-commit label) sits. */
