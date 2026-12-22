@@ -19,7 +19,7 @@ Euclid.lean                               infinitude_of_primes = Infinitely many
 mathlib-archive/Konigsberg.lean           not_isEulerian = The bridges of Königsberg
 mathlib-archive/PerfectNumbers.lean       even_and_perfect_iff = Perfect numbers
 mathlib-archive/BirthdayProblem.lean      birthday_measure = The birthday problem
-mathlib-archive/GrothendieckPower.lean    exists_hopfAlgebra_not_killed_by_finrank = Grothendieck's question, answered no
+mathlib-archive/GrothendieckPower.lean    counterexample = Grothendieck's question
 
 @unlisted
 recent/Jacobian.lean                      jacobian_conjecture = The Jacobian conjecture is false

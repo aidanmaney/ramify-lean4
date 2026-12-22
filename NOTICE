@@ -120,7 +120,12 @@ its own authors in its header.
 `AscendingDescendingSequences.lean` and `SumOfPrimeReciprocalsDiverges.lean`;
 and `ZagierTwoSquares.lean`. Taken at the Mathlib
 v4.32.2 commit `905b95818eb32af7874a58b427f50c1711a5e96c`, with their
-copyright headers intact. They are published on Ramify's demo website as
+copyright headers intact. `GrothendieckPower.lean` is Mathlib's
+`Counterexamples/GrothendieckPower.lean` (Akhil Mathew, 2026) at the v4.37.1
+commit `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`, with one option Mathlib's own
+build sets (`maxSynthPendingDepth`) written into the file; its header records that
+the construction and its formalization were carried out by the AI assistants Codex
+and Claude. They are published on Ramify's demo website as
 examples of real, community-written Lean proofs; they are not part of the
 installable package.
 
