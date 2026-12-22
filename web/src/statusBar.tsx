@@ -914,7 +914,7 @@ export function StatusBar({
           <BarRow
             kind="action"
             label="Reset tree"
-            icon={null}
+            icon={<Codicon name={ICON["layout.reset"]} />}
             title="Reset tree — put the view back to what the source asks for: folds and skips from its flags, no scoping, no temporary marks (Undo in the toast brings the view back)"
             onClick={onReset}
           />
