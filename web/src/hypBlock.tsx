@@ -9,7 +9,6 @@ import {
   HYP_ARROW_GAP,
   HYP_FROM_PX,
   hypArrowText,
-  getUiFontFamily,
   HYP_SEP_H,
   getCodeFontFamily,
   measureText,
@@ -185,8 +184,7 @@ export function HypBlock({
                 style={{
                   marginLeft: HYP_ARROW_GAP,
                   color: HYP_UNUSED_FILL,
-                  fontStyle: "normal",
-                  fontFamily: getUiFontFamily(),
+                  fontStyle: "italic",
                   fontSize: HYP_FROM_PX,
                 }}
               >

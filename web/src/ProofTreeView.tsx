@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { plainTicks } from "./ticks";
-import { createLayoutEngine, hypLineOffset, LINE_H, LEDGER_MARK_PX, NODE_FONT_PX, NODE_PAD, CLOSED_MARK_H, CLOSED_MARK_BASELINE, caseBadgeLifts, CLOSED_MARK_W, closedMarkX, NODE_PAD_Y, TRUNK_INSET, CHIP_TOP_GAP, COMMENT_FONT_PX, COMMENT_LINE_H, COMMENT_GAP, COMMENT_INDENT, COMMENT_MORE_PAD, COMMENT_RULE_INDENT, CASE_FONT_PX, CASE_LINE_H, bandTopH, inkExtent, commentStripTop, commentIndentOf, getCodeFontFamily, refreshCodeFontFamily, refreshUiFontFamily, getUiFontFamily, measureText, REFLOW_CHARS, REFLOW_MIN_CHARS, REFLOW_MAX_CHARS, CHAR_W, TRUNK_GAP_BRANCH, isGhostNode, BADGE_FONT_PX, CORNER_W, FOLD_ICON, FOLD_PH_DROP, FOLD_PH_X, topLineMid, CASE_PREFIX, BADGE_H, badgeWidth, tourTabWidth, markOfferPath } from "./layout";
+import { createLayoutEngine, hypLineOffset, LINE_H, LEDGER_MARK_PX, NODE_FONT_PX, NODE_PAD, CLOSED_MARK_H, CLOSED_MARK_BASELINE, caseBadgeLifts, CLOSED_MARK_W, closedMarkX, NODE_PAD_Y, TRUNK_INSET, CHIP_TOP_GAP, COMMENT_FONT_PX, COMMENT_LINE_H, COMMENT_GAP, COMMENT_INDENT, COMMENT_MORE_PAD, COMMENT_RULE_INDENT, CASE_FONT_PX, CASE_LINE_H, bandTopH, inkExtent, commentStripTop, commentIndentOf, getCodeFontFamily, refreshCodeFontFamily, measureText, REFLOW_CHARS, REFLOW_MIN_CHARS, REFLOW_MAX_CHARS, CHAR_W, TRUNK_GAP_BRANCH, isGhostNode, BADGE_FONT_PX, CORNER_W, FOLD_ICON, FOLD_PH_DROP, FOLD_PH_X, topLineMid, CASE_PREFIX, BADGE_H, badgeWidth, tourTabWidth, markOfferPath } from "./layout";
 import type { ReflowMode } from "./layout";
 import { AbbrevSession, DEFAULT_ABBREV, type AbbrevSpan } from "./abbreviation";
 import type { CalcRelOption, ProofStepPosition } from "./paperproof";
@@ -1195,9 +1195,6 @@ export default function ProofTreeView({
   const zoomRef = useRef(zoom);
 
   const [codeFont, setCodeFont] = useState(getCodeFontFamily);
-  // The UI face measures the origin notes (`measureUiText`); a host font
-  // change re-keys the layout like the code font does.
-  const [uiFont, setUiFont] = useState(getUiFontFamily);
   const [themeKind, setThemeKind] = useState(resolveThemeKind);
   ensurePaletteStyle();
 
@@ -1210,7 +1207,6 @@ export default function ProofTreeView({
   useEffect(() => {
     const sync = () => {
       setCodeFont(refreshCodeFontFamily());
-      setUiFont(refreshUiFontFamily());
       setThemeKind(resolveThemeKind());
     };
     return observeThemeChange(sync);
@@ -1585,7 +1581,6 @@ export default function ProofTreeView({
     [
       narratedNodes,
       codeFont,
-      uiFont,
       reflow,
       forcedReflow,
       commentMode,
