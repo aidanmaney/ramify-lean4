@@ -33,7 +33,8 @@ a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1
 .top { display: flex; justify-content: flex-end; align-items: center; gap: 18px; max-width: 1040px; margin: 0 auto; padding: 14px 16px 0; }
 #theme { background: none; border: 0; color: var(--dim); width: 30px; height: 30px; cursor: pointer; display: grid; place-items: center; }
 main { max-width: 1040px; margin: 0 auto; padding: 0 16px 80px; }
-h1 { font-size: clamp(30px, 5.4vw, 56px); line-height: 1.2; font-weight: 300; color: var(--title); text-align: center; text-wrap: balance; margin: clamp(28px, 6vw, 72px) 0 clamp(36px, 6vw, 72px); }
+h1 { font-size: clamp(44px, 8vw, 76px); line-height: 1.1; font-weight: 300; color: var(--title); text-align: center; margin: clamp(20px, 4vw, 48px) 0 0; }
+.sub { font-size: clamp(18px, 3vw, 26px); line-height: 1.35; text-align: center; text-wrap: balance; margin: 10px 0 clamp(36px, 6vw, 64px); }
 .hero { display: block; text-align: center; }
 .hero img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--card-shadow); }
 .hero .dk, .thumb .dk { display: none; }
@@ -72,7 +73,8 @@ footer a { color: inherit; }
 <button id="theme" type="button" aria-label="Switch theme" title="Switch theme"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg></button>
 </header>
 <main>
-<h1>Ramify: a tree-based editor for Lean 4 proofs</h1>
+<h1>Ramify</h1>
+<p class="sub">A tree-based editor for Lean 4 proofs</p>
 <a class="hero" href="playground.html?start=almost"><img class="lt" src="thumbs/playground-light.webp" alt="The playground: a proof tree with one goal still open" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/playground-dark.webp" alt="" loading="lazy"><span class="open">Open the playground</span></a>
 <a class="hero" href="https://github.com/aidanmaney/ramify-lean4/releases/latest"><img class="lt" src="thumbs/hero-light.webp" alt="cantor as a Ramify tree in VS Code" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/hero-dark.webp" alt="" loading="lazy"><span class="open">Install for VS Code</span></a>
 <div class="gallery">
