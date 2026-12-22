@@ -130,6 +130,7 @@ export type ReadingId =
   | "hypOrigins"
   | "polish"
   | "upToCursor"
+  | "fullColour"
   | "autoOpen";
 
 export interface ReadingOption {
@@ -170,6 +171,14 @@ export const READING_OPTIONS: readonly ReadingOption[] = [
     id: "upToCursor",
     label: "up to cursor",
     title: "Draw only down to the editor cursor",
+  },
+  {
+    // OFF at every level (owner, 2026-12-22): by default colour is kept for
+    // goals, steps, the current step, `sorry` and errors.
+    id: "fullColour",
+    label: "full colour",
+    title:
+      "Colour names, case labels and every kind of word, and put a dot by the hypotheses the next step uses",
   },
   {
     // `ramify.diagnostics.autoOpen` (batch 5): the owner's derived-open rule

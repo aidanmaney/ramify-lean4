@@ -187,6 +187,7 @@ All settings live under `ramify.` in VS Code's settings UI; the extension's own 
 | `ramify.view.comments` | unset | The band's **Comments**: `shown`, `hidden`, `instead` (the band's *in place*) or `narrate`. Unset, the experience preset decides. |
 | `ramify.reading.brief`, `ramify.reading.lints`, `ramify.reading.hypOrigins` | unset | The Reading panel's **brief**, **lints** and **hypothesis origins** rows. Unset, the experience preset decides. |
 | `ramify.reading.merge`, `ramify.reading.upToCursor` | off | The Reading panel's **merge** and **up to cursor** rows. |
+| `ramify.reading.fullColour` | off | The Reading panel's **full colour** row: hypothesis names, case labels and every kind of word in a tactic coloured, and a dot by the hypotheses the next step uses (Context: intro, diff or all). Off, only keywords are coloured. |
 | `ramify.diagnostics.autoOpen` | on | A new error opens the message strip above the band by itself (the Reading panel's **errors open the message strip** row); off, only the problems count opens it. |
 
 Each of the rows above is written by the tree itself: change a value in the band or a panel and the extension writes the setting where its value already lives (the folder, the workspace, else your user settings), so it holds after a reload and in other windows. Marks, folds, the reading position, `polish` and `suggest a rewrite` are never written.

@@ -266,8 +266,8 @@ export interface StatusInfo {
   onHidden: () => void;
 }
 
-/** The words of the status readout, each part where it is non-zero: `5 steps`,
- `1 open`, `4 hidden` (the name, where there is one, leads). One coding for the
+/** The words of the status readout, each part where it is non-zero: `1 open`,
+ `4 hidden` (the name, where there is one, leads; `5 steps` is the tip's alone). One coding for the
  drawn readout, its tip and its ghost. */
 export function statusParts(i: Pick<StatusInfo, "steps" | "open" | "hidden">) {
   return {

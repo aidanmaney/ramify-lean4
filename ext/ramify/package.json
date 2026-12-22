@@ -212,6 +212,12 @@
           "default": false,
           "markdownDescription": "The `up to cursor` reading option: draw the proof only down to the editor cursor. The `Reading` panel's row writes this setting."
         },
+        "ramify.reading.fullColour": {
+          "type": "boolean",
+          "scope": "resource",
+          "default": false,
+          "markdownDescription": "The `full colour` reading option: colour hypothesis names, case labels and every kind of word in a tactic, and put a dot by the hypotheses the next step uses. Off, only keywords are coloured. The `Reading` panel's row writes this setting."
+        },
         "ramify.diagnostics.autoOpen": {
           "type": "boolean",
           "scope": "resource",

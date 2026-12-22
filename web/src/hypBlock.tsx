@@ -115,7 +115,9 @@ export function HypBlock({
   // The lead column (`lead`, outside `used`): bullets on the lines the
   // consumer reads, the others in the unused ink. In `used` every line shown
   // is read, so nothing is marked and nothing dims.
-  const anyUsed = hypGutterW(lines) > 0;
+  // `lead: "dim"` is the same without the bullets.
+  const anyUsed = lines.some((l) => l.lead);
+  const bullets = hypGutterW(lines) > 0;
 
   const textX = x + hypGutterW(lines);
 
@@ -257,7 +259,7 @@ export function HypBlock({
         </g>
       )}
 
-      {anyUsed && (
+      {bullets && (
         <text
           textAnchor="start"
           fontSize={HYP_FONT_PX}

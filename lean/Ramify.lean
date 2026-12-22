@@ -1763,6 +1763,7 @@ structure ViewPrefs where
   lints : Option Bool := none
   hypOrigins : Option Bool := none
   upToCursor : Option Bool := none
+  fullColour : Option Bool := none
   autoOpen : Option Bool := none
   deriving ToJson
 
@@ -1781,6 +1782,7 @@ instance : FromJson ViewPrefs where
           lints := optField j "lints",
           hypOrigins := optField j "hypOrigins",
           upToCursor := optField j "upToCursor",
+          fullColour := optField j "fullColour",
           autoOpen := optField j "autoOpen" }
 
 structure ThemeColors where
