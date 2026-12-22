@@ -37,8 +37,9 @@ export interface HypLine {
 
   /** Reserve the `•` LEAD COLUMN (`HYP_MARK_W`): set on every line of a goal
       that has a consumer, outside the `used` breadth. A `used` line in such a
-      block wears the bullet. */
-  lead?: boolean;
+      block wears the bullet. `"dim"` (the default look, `full colour` off):
+      no bullet and no column, the unused lines are only dimmed. */
+  lead?: true | "dim";
 
   /** The `+N more` line `used` draws for the hypotheses it left out — N. Not
       a hypothesis: no name, no origin, no gestures; dim and inert. */

@@ -39,8 +39,19 @@ export interface TaggedGoalEntryOf<T> {
 /** Draws one piece of tagged code: the infoview's live, `BakedCode` offline. */
 export type CodeRenderer<T> = (fmt: TaggedText<T>) => ReactNode;
 
+/** The ids THIS bundle has written. An element left by an OLDER bundle is
+ rewritten: Restart File loads the new script into the same page, and keeping
+ the old sheet drew new code with old colours until the window reloaded. */
+const injected = new Set<string>();
+
 export function injectStyleOnce(id: string, css: string) {
-  if (document.getElementById(id)) return;
+  const old = document.getElementById(id);
+  if (old && injected.has(id)) return;
+  injected.add(id);
+  if (old) {
+    if (old.textContent !== css) old.textContent = css;
+    return;
+  }
   const style = document.createElement("style");
   style.id = id;
   style.textContent = css;

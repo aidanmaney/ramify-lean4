@@ -125,9 +125,11 @@ function contextFor(
   inherited?: ReadonlySet<string>,
 
   originOf?: (h: Hypothesis) => HypOriginRef | undefined,
+
+  bullets = true,
 ): HypLine[] {
   if (flags?.noHyps) return [];
-  const used = new Set(consumedBy?.tacticDependsOn ?? []);
+  const used = new Set(consumedBy ? depsOf(consumedBy) : []);
 
   const deltaOf = () => {
     const inherited = new Set(producedBy?.goalBefore.hyps.map((h) => h.id));
@@ -173,7 +175,8 @@ function contextFor(
   // marks the hypotheses that step reads with a `•`, and EVERY line reserves
   // the column so the names stay aligned. In `used` every line shown is read,
   // so there is nothing to mark and no column.
-  const lead = mode !== "used" && !!consumedBy ? true : undefined;
+  const lead: HypLine["lead"] =
+    mode !== "used" && !!consumedBy ? (bullets ? true : "dim") : undefined;
   // FAR-ONLY ORIGINS: a line whose B2 origin is the goal's own producer says
   // nothing new (the box above it is that step), so only a FAR origin keeps
   // its arrow (`originFar`, painted `← <head word>`).
@@ -218,6 +221,18 @@ function contextFor(
     ...moreLine(),
   ];
 }
+
+/** A step that only says "not proved yet". */
+export const isWipLabel = (label: string) => /^(sorry|admit)$/.test(label.trim());
+
+/** What a step reads. A `sorry` reads nothing, but the reader about to replace
+ it may need any hypothesis, so it counts as reading them all (2026-12-22): in
+ `used` the goal above it, and the goals above that, list what is in scope
+ instead of hiding it behind `+N more`. */
+const depsOf = (s: ProofStep): readonly string[] =>
+  isWipLabel(s.tacticString)
+    ? s.goalBefore.hyps.map((h) => h.id)
+    : s.tacticDependsOn;
 
 /** The head a FAR origin is named by (`from obtain`), or nothing. The
  intro family says nothing a reader needs (most origins are a `rintro`), so it
@@ -683,6 +698,10 @@ export interface ProofToTreeOptions {
 
   hypGroup?: boolean;
 
+  /** Outside `used`, mark the hypotheses the next step reads with a `•`
+      (the `full colour` reading option). Off, the others are only dimmed. */
+  hypBullets?: boolean;
+
   brief?: boolean;
 
   slots?: TacticSlot[];
@@ -697,6 +716,7 @@ export function proofToTree(
   {
     hypMode = "used",
     hypGroup = false,
+    hypBullets = true,
     brief = false,
     slots,
     ledger = true,
@@ -842,7 +862,7 @@ export function proofToTree(
       const st = stepByGoal.get(id);
       if (st) {
         const nameById = new Map(st.goalBefore.hyps.map((h) => [h.id, h.username]));
-        for (const dep of st.tacticDependsOn) out.set(dep, nameById.get(dep) ?? "");
+        for (const dep of depsOf(st)) out.set(dep, nameById.get(dep) ?? "");
         for (const g of kids)
           for (const [hid, name] of get(g) ?? [])
             if (!out.has(hid)) out.set(hid, name);
@@ -1352,6 +1372,7 @@ export function proofToTree(
         hypGroup,
         chainCtx,
         originOf,
+        hypBullets,
       );
 
     const rflResidue = (() => {

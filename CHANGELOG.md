@@ -32,7 +32,7 @@ Released together with extension 1.1.0; the release-table row in INSTALL.md is a
 
 **On the web**
 - The playground: a theorem, a source pane that is the source of truth, and the tree beside it, in the browser with nothing installed. Optional live Lean (a one-time ~47 MB download) checks any tactic with real Lean compiled to WebAssembly; elsewhere the playground answers from steps computed in advance.
-- The landing page shows the playground as a picture that links to it (`playground.html?start=almost`, also `solved`: the theorem's own proof, all but its last line); nothing on the index is live. Its prose is one plain headline, a button on each picture and the cards' titles; long card titles are shortened in `demos/site.txt`.
+- The landing page shows the playground as a picture that links to it (`playground.html?start=almost`, also `solved`: the theorem's own proof, all but its last line); nothing on the index is live. Its prose is one plain headline, a button on each picture and the cards' titles; long card titles are shortened in `demos/site.txt`. The index is set in Averia Serif Libre (self-hosted, OFL), with centred blue titles and nothing boxed. Its gallery shows three proofs and a pile of the rest that opens on a click.
 
 **The static viewer**
 - Proofs can be published as a static website, or as one self-contained HTML file, that draws the same tree as the infoview with no Lean server: hovers, comments, diagnostics, every layout and reading option, and a coloured source pane beside the tree that the tree follows. Lean runs once, on the author's machine (`web/scripts/publish.mjs`); see `docs/viewer.md`.

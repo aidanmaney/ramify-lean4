@@ -78,7 +78,7 @@ export type Caps = {
   /** C4 — a model can reword the generated narration (a companion with a
    key behind `onPolish`); without it no `≈` line can appear. */
   polish: boolean;
-  /** Restart File is in the band (the widget: `ec.api.restartFile`). */
+  /** Restart File is on the rail (the widget: `ec.api.restartFile`). */
   restart: boolean;
   /** The playground: a tactic typed under an open goal is answered from the
    baked table (`onTryTactic`); nothing is written. */

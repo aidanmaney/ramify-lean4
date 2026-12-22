@@ -9,6 +9,7 @@
 @hero Cantor
 
 ReadingTour.lean                          tour_reading            # how to read a tree
+recent/Jacobian.lean                      JacobianConjecture.jacobian_conjecture = The Jacobian conjecture is false
 Irrationality.lean                        sqrt_two_irrational     # √2, and an irrational power that is rational
 Cantor.lean                               cantor                  # the diagonal argument
 Euclid.lean                               infinitude_of_primes = Infinitely many primes
@@ -16,6 +17,8 @@ Induction.lean                            two_pow_mul_odd         # Gauss, Berno
 Limits.lean                               convergesTo_unique      # ε–N: sums of limits, uniqueness
 Groups.lean                               mul_comm_of_sq_eq_one   # calc chains from the group axioms
 SchroederBernstein.lean                   sb_injective = Schröder–Bernstein, from the ground up
+recent/Hajos.lean                         HajosProof.not_colorable_seven = Hajós' conjecture is false
+recent/TwoErrorRank.lean                  Spread.ATG.row_bound = A rank bound from arithmetic tensor geometry
 
 ## From Mathlib
 mathlib-archive/Konigsberg.lean           not_even_degree_iff = The bridges of Königsberg

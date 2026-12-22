@@ -128,6 +128,46 @@ The full licence text is reproduced at the end of this file.
 
 ---
 
+## The Jacobian conjecture's disproof, and Hajós' conjecture's
+
+Apache Licence 2.0. The full licence text is reproduced at the end of this file.
+
+`demos/recent/Jacobian.lean` is `Solution.lean` from
+<https://github.com/Paul-Lez/jacobian-conjecture> (commit `21cf1f7`), by Paul
+Lezeau and Dean Cureton, after their proof in Formal Conjectures
+(<https://github.com/google-deepmind/formal-conjectures>, Copyright The Formal
+Conjectures Authors). The counterexample was announced by Levent Alpöge.
+Changed: a header and an introduction were added.
+
+`demos/recent/Hajos.lean` joins `Hajos/Defs.lean` and `Hajos/Proof.lean` from
+<https://github.com/8xp4jtb47i5h/hajos-lean> (commit `312b6d1`); its definitions
+are copied from Formal Conjectures. The counterexample is P. A. Catlin's (1979).
+Changed: the two files are one, without their `module` headers, and a header and
+an introduction were added.
+
+Both are published on Ramify's demo website and are not part of the installable
+package.
+
+---
+
+## The two-error rank bound
+
+MIT License. Copyright (c) 2026 The two-error-rank-bounds contributors. The
+licence text is at the end of the file itself.
+
+`demos/recent/TwoErrorRank.lean` joins `ATGMinor`, `ATGLattice`, `ATGProject`,
+`ATGDet`, `ATGBound` and `ATGBlocks.lean` from `Proof/Spread/` in
+<https://github.com/huangliangmengdie/two-error-rank-bounds> (commit `3ae9e7e`),
+the Lean part of the preprint *Rank Bounds with a Norm Error and a Divisible
+Error*. Changed: the six files are one, without their `module` headers; six lines use
+the names two lemmas have in Mathlib v4.37.1; and a header and an introduction
+were added.
+
+It is published on Ramify's demo website and is not part of the installable
+package.
+
+---
+
 ## Mathematics in Lean — the Schröder–Bernstein construction
 
 Apache Licence 2.0. Copyright (c) Jeremy Avigad, Patrick Massot and the
@@ -353,6 +393,18 @@ propagate under section 4(d).
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+## Averia Serif Libre — the site's index page
+
+SIL Open Font Licence 1.1. Copyright (c) 2011, Dan Sayers, with Reserved Font
+Name 'Averia' and 'Averia Libre'. <http://iotic.com/averia/>
+
+*Redistributed*, unmodified: the Latin light weight is
+`web/public/fonts/averia-serif-libre-latin-300-normal.woff2`, with the licence
+beside it as `web/public/fonts/OFL.txt`. `publish.mjs` copies both into the
+site; only the index page uses the face. Lean text keeps the code font.
+
+---
 
 ## Visual Studio Code — Code - OSS (squiggle tiles)
 

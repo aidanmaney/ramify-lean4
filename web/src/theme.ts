@@ -249,6 +249,12 @@ const PALETTE_CSS = `
   --ptw-statusbar-border: var(--ptw-chrome-border);
   --ptw-statusbar-hover: var(--ptw-toolbar-hover);
   --ptw-statusbar-on: var(--vscode-textLink-foreground, var(--ptw-hue-goal));
+  /* An item whose panel has something ON is drawn as VS Code draws a TOGGLED
+     button (the find widget's match-case): \`inputOption.activeBackground\` and
+     \`-activeBorder\`, the item's ink unchanged (owner, 2026-12-22: the link
+     blue read as a link, a third look beside plain and dimmed). */
+  --ptw-statusbar-on-bg: var(--vscode-inputOption-activeBackground, color-mix(in srgb, var(--ptw-hue-goal) 25%, transparent));
+  --ptw-statusbar-on-border: var(--vscode-inputOption-activeBorder, transparent);
   /* A WARNING item (Restart File while imports are out of date, 2026-10-05):
      VS Code's own \`statusBarItem.warningBackground/-Foreground\`. */
   --ptw-statusbar-warn-bg: var(--vscode-statusBarItem-warningBackground, color-mix(in srgb, var(--ptw-warn) 60%, #000000));
@@ -378,6 +384,28 @@ const PALETTE_CSS = `
    own idiom, so it follows each control's own radius and never grows outside
    the strip it sits in. --ptw-focus is the editor's focusBorder. Only
    :focus-visible, so a mouse click draws nothing. */
+/* THE DEFAULT LOOK (owner, 2026-12-22: "too many bells and whistles stealing
+   focus"). Colour is kept for goals and steps, the current step, a sorry and
+   errors; names, case labels and every word but a keyword are plain. The full
+   colour reading option takes this block away. */
+[data-ptw-theme][data-ptw-colour="light"] {
+  --ptw-hypname: var(--ptw-hyp-used);
+  --ptw-turnstile: var(--ptw-hyp-unused);
+  --ptw-case-ink: var(--ptw-fg);
+  --ptw-closed: var(--ptw-comment);
+  --ptw-tok-function: var(--ptw-fg);
+  --ptw-tok-variable: var(--ptw-fg);
+  --ptw-tok-property: var(--ptw-fg);
+  --ptw-tok-number: var(--ptw-fg);
+  --ptw-tok-string: var(--ptw-fg);
+  --ptw-tok-type: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground1: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground2: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground3: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground4: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground5: var(--ptw-fg);
+  --vscode-editorBracketHighlight-foreground6: var(--ptw-fg);
+}
 [data-ptw-theme] button:focus-visible {
   outline: 1px solid var(--ptw-focus);
   outline-offset: -1px;
@@ -425,6 +453,10 @@ const PALETTE_CSS = `
 /* …in the band, with the status bar's own item hover. */
 [data-ptw-theme] [data-ptw-band] [data-ptw-baritem]:not(:disabled):hover {
   --ptw-bar-item-bg: var(--ptw-statusbar-hover);
+}
+/* After the band's hover, which would otherwise win over the pressed wash. */
+[data-ptw-theme] [data-ptw-band] [data-ptw-baritem]:not(:disabled):active {
+  --ptw-bar-item-bg: var(--ptw-toolbar-active);
 }
 
 /* A primary button (a toast's Undo): VS Code's button and its hover. */
@@ -537,6 +569,8 @@ export const STATUSBAR_BG = "var(--ptw-statusbar-bg)";
 export const STATUSBAR_FG = "var(--ptw-statusbar-fg)";
 export const STATUSBAR_BORDER = "var(--ptw-statusbar-border)";
 export const STATUSBAR_ON = "var(--ptw-statusbar-on)";
+export const STATUSBAR_ON_BG = "var(--ptw-statusbar-on-bg)";
+export const STATUSBAR_ON_BORDER = "var(--ptw-statusbar-on-border)";
 export const STATUSBAR_WARN_BG = "var(--ptw-statusbar-warn-bg)";
 export const STATUSBAR_WARN_FG = "var(--ptw-statusbar-warn-fg)";
 export const CHROME_BORDER = "var(--ptw-chrome-border)";
@@ -681,6 +715,9 @@ export const TOKEN_VARS = new Set(
     .filter(([type, v]) => v === `var(--ptw-tok-${type})`)
     .map(([type]) => type),
 );
+
+/** The token colours the default look keeps (the palette's `light` block). */
+export const LIGHT_TOKENS = new Set(["keyword", "comment"]);
 
 export function observeThemeChange(onChange: () => void): () => void {
   const obs = new MutationObserver(onChange);

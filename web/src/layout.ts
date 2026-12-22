@@ -127,57 +127,21 @@ export const HYP_LINE_H = 13;
 /** THE LEAD COLUMN: reserved on every line of a block whose lines carry
  `lead` (a goal with a consumer, outside the `used` breadth — proofToTree
  stamps it), so the names stay aligned whether or not a line wears the `•`. */
-export const hypGutterW = (lines: readonly { lead?: boolean }[]) =>
-  lines.some((l) => l.lead) ? HYP_MARK_W : 0;
+export const hypGutterW = (lines: readonly { lead?: true | "dim" }[]) =>
+  lines.some((l) => l.lead === true) ? HYP_MARK_W : 0;
 export const HYP_MARK_W = 11;
 
-/** THE FAR-ORIGIN NOTE (2026-10-25, revised 2026-10-27): `from <head>` after
- a context line's text, `HYP_ARROW_GAP` past its ink, in the UI FACE at
- `HYP_FROM_PX` — not the code font and no `←`, which read as part of the goal
- (`←` is Lean syntax: `rw [← h]`, do-notation's `x ← e`). One coding:
- `hypLineInkW` measures it with `measureUiText`, HypBlock paints
- `hypArrowText` in `getUiFontFamily()` at the same size. */
-export const HYP_ARROW_GAP = 8;
-/** = theme.ts `CHROME_TEXT_SM` (layout cannot import theme: a cycle). */
-export const HYP_FROM_PX = 11;
+/** THE FAR-ORIGIN NOTE (2026-10-25, last revised 2026-12-22): `from <head>`
+ after a context line's text, `HYP_ARROW_GAP` past its ink. In the CODE font,
+ as the whole box is, and set apart from the type before it by size and by the
+ comment strips' italic; no `←`, which is Lean syntax (`rw [← h]`,
+ do-notation's `x ← e`). One coding: `hypLineInkW` measures it, HypBlock
+ paints it. */
+export const HYP_ARROW_GAP = 10;
+export const HYP_FROM_PX = 10;
+export const HYP_FROM_LIFT = 1;
 export const hypArrowText = (word: string): string => `from ${word}`;
 
-/** The UI face as the canvas can name it: the host's `--vscode-font-family`
- resolved (a canvas font cannot read `var()`), else the CHROME_FONT fallback.
- The painter uses this same string, so measure and paint name one face. */
-function resolveUiFontFamily(): string {
-  if (typeof document === "undefined") return "system-ui, sans-serif";
-  const v = getComputedStyle(document.documentElement)
-    .getPropertyValue("--vscode-font-family")
-    .trim();
-  return v !== "" ? `${v}, system-ui, sans-serif` : "system-ui, sans-serif";
-}
-let uiFontFamily = resolveUiFontFamily();
-export const getUiFontFamily = (): string => uiFontFamily;
-/** UI-face text width; under node a per-character estimate (0.55 em). */
-export const measureUiText = (() => {
-  const ctx =
-    typeof document !== "undefined"
-      ? document.createElement("canvas").getContext("2d")
-      : null;
-  const cache = new Map<string, number>();
-  return (text: string, fontPx: number): number => {
-    const key = `${uiFontFamily}|${fontPx}:${text}`;
-    const hit = cache.get(key);
-    if (hit !== undefined) return hit;
-    let w: number;
-    if (ctx) {
-      ctx.font = `${fontPx}px ${uiFontFamily}`;
-      w = ctx.measureText(text).width;
-    } else w = [...text].length * fontPx * 0.55;
-    cache.set(key, w);
-    return w;
-  };
-})();
-export function refreshUiFontFamily(): string {
-  uiFontFamily = resolveUiFontFamily();
-  return uiFontFamily;
-}
 /** A context line's ink width from the block's text column: indent, text,
  and the arrow where the line carries one. */
 export function hypLineInkW(l: HypLine): number {
@@ -185,7 +149,7 @@ export function hypLineInkW(l: HypLine): number {
     (l.indent ?? 0) +
     measureText(l.text, HYP_FONT_PX) +
     (l.arrow
-      ? HYP_ARROW_GAP + measureUiText(hypArrowText(l.arrow), HYP_FROM_PX)
+      ? HYP_ARROW_GAP + measureText(hypArrowText(l.arrow), HYP_FROM_PX, true)
       : 0)
   );
 }
@@ -1216,6 +1180,40 @@ export function hopCaptionWidth(text: string, italic: boolean): number {
  renderer and the probe place it from this one width, and stay one coding. */
 export function tourTabWidth(n: number): number {
   return 2 * BADGE_PAD + measureText(String(n), BADGE_FONT_PX);
+}
+
+const OFFER_GAP = 2.2;
+const OFFER_DASH = 4.5;
+
+/** The dashed outline of the OFFER to drop a mark: the tab's own rounded rect
+ (`tabW` × `BADGE_H`, corner `r`, centred on `cx`,`cy`) with every corner one
+ whole dash and each side's dashes evenly spaced between its two corners, so
+ opposite sides mirror each other. A `strokeDasharray` runs round from one
+ point and leaves every corner cut differently. */
+export function markOfferPath(cx: number, cy: number, tabW: number, r: number): string {
+  const x0 = cx - tabW / 2;
+  const x1 = cx + tabW / 2;
+  const y0 = cy - BADGE_H / 2;
+  const y1 = cy + BADGE_H / 2;
+  const sides = (from: number, to: number): [number, number][] => {
+    const len = to - from;
+    const n = Math.max(1, Math.round((len - OFFER_GAP) / (OFFER_DASH + OFFER_GAP)));
+    const dash = (len - OFFER_GAP * (n + 1)) / n;
+    return Array.from({ length: n }, (_, i) => {
+      const a = from + OFFER_GAP + i * (dash + OFFER_GAP);
+      return [a, a + dash];
+    });
+  };
+  const across = sides(x0 + r, x1 - r);
+  const down = sides(y0 + r, y1 - r);
+  return [
+    `M${x0},${y0 + r}Q${x0},${y0} ${x0 + r},${y0}`,
+    `M${x1 - r},${y0}Q${x1},${y0} ${x1},${y0 + r}`,
+    `M${x1},${y1 - r}Q${x1},${y1} ${x1 - r},${y1}`,
+    `M${x0 + r},${y1}Q${x0},${y1} ${x0},${y1 - r}`,
+    ...across.flatMap(([a, b]) => [`M${a},${y0}H${b}`, `M${a},${y1}H${b}`]),
+    ...down.flatMap(([a, b]) => [`M${x0},${a}V${b}`, `M${x1},${a}V${b}`]),
+  ].join("");
 }
 
 function ghostSize(

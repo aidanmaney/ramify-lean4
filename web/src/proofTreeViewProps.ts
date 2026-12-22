@@ -26,7 +26,7 @@ import type { HypMarkStyle } from "./theme";
 import type { PolishLine } from "./narrate";
 import type { KeepSeg } from "./briefLabel";
 import type { CommentMode, LayoutMode } from "./viewModes";
-import type { RestartInfo } from "./statusBar";
+import type { RestartInfo } from "./topChrome";
 import type { SettingId, ViewSettings } from "./viewSettings";
 
 export interface ProofTreeViewProps {
@@ -331,6 +331,12 @@ export interface ProofTreeViewProps {
   /** The zoom to START at (and to return to on a proof with no stash). The
       rail's steps are ×1.25. Default 1. */
   initialZoom?: number;
+
+  /** How far in from the frame's left edge the HOST's own text starts (the
+      infoview's indentation, which the widget's frame bleeds over). The
+      signature header's text and the resting trunk both start there, never
+      nearer the edge than `COMPACT_LEFT`. Default 0. */
+  leftInset?: number;
 
   /** OFF-MAP goals — open goals the host cannot answer past (the
       playground: a state the bake never explored). Each is drawn DASHED and

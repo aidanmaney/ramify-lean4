@@ -13,19 +13,22 @@ import {
   KEY_BORDER,
   KEY_BOTTOM,
   KEY_FG,
+  STATUSBAR_ON_BG,
+  STATUSBAR_ON_BORDER,
 } from "./theme";
 import { Codicon } from "./codiconView";
 import { focusFirstRow, panelKeys, useRestoreFocus } from "./panelKeys";
 import {
   BARE_BTN,
   BAR_ITEM,
+  BAR_ICON_PAD,
   BAR_ITEM_H,
   BAR_ROW,
+  BAR_TEXT_PAD,
   type BarRowKind,
   GLYPH_BOX_W,
   MENU_PANEL,
   type StatusInfo,
-  STATUS_GAP,
   statusParts,
   statusTip,
 } from "./barMetrics";
@@ -55,6 +58,7 @@ export function BarButton({
   accent,
   muted,
   disabled,
+  iconOnly,
   popup,
   expanded,
   onClick,
@@ -63,6 +67,8 @@ export function BarButton({
 }: {
   label: ReactNode;
   title: string;
+  /** The label is an icon alone, so both sides are padded as an icon's. */
+  iconOnly?: boolean;
   /** Paint over the item's own (Restart File's warning tint). */
   style?: React.CSSProperties;
   accent?: boolean;
@@ -97,6 +103,7 @@ export function BarButton({
       }}
       style={{
         ...BAR_ITEM,
+        ...(iconOnly ? { paddingRight: BAR_ICON_PAD } : null),
         opacity: disabled ? DISABLED_OPACITY : muted ? DIM_OPACITY : 1,
         cursor: disabled ? "default" : "pointer",
         // LIT while its panel is up: the toolbar's PRESSED wash, as VS Code
@@ -115,11 +122,14 @@ export function BarButton({
  ghost measures one unit; its two counts that can be acted on are real
  `<button>`s styled as text (`BARE_BTN`) — `open` goes to the next open goal,
  `hidden` expands everything — and the name and the step count are inert.
- Drawn at `DIM_OPACITY`, like secondary text. */
+ The inert parts are drawn at `DIM_OPACITY`; the buttons at full ink. */
 export function StatusReadout({ info }: { info: StatusInfo }) {
   const { props, ctl } = useTip();
   const p = statusParts(info);
-  const sep = <span style={{ whiteSpace: "pre" }}> · </span>;
+  // DIM IS FOR WHAT CANNOT BE CLICKED (owner, 2026-12-22): the name, the
+  // step count and the separators are dim; the two counts that act are not.
+  const dimInk = { opacity: DIM_OPACITY } as const;
+  const sep = <span style={{ whiteSpace: "pre", ...dimInk }}> · </span>;
   const btn = (text: string, label: string, run: () => void) => {
     const n = parseInt(text, 10);
     const tip = label.replace("{n}", Number.isNaN(n) ? text : String(n));
@@ -157,29 +167,22 @@ export function StatusReadout({ info }: { info: StatusInfo }) {
         display: "inline-flex",
         alignItems: "center",
         height: BAR_ITEM_H,
-        padding: `0 ${STATUS_GAP}px`,
+        padding: `0 ${BAR_TEXT_PAD}px`,
         whiteSpace: "pre",
         flexShrink: 0,
-        opacity: DIM_OPACITY,
         fontVariantNumeric: "tabular-nums",
       }}
     >
-      {info.name && (
-        <>
-          <span>{info.name}</span>
-          {sep}
-        </>
-      )}
-      <span>{p.steps}</span>
+      {info.name && <span style={dimInk}>{info.name}</span>}
       {p.open && (
         <>
-          {sep}
+          {info.name && sep}
           {btn(p.open, "Open goals: {n} — click to go to the next", info.onOpen)}
         </>
       )}
       {p.hidden && (
         <>
-          {sep}
+          {(info.name || p.open) && sep}
           {btn(p.hidden, "Hidden steps: {n} — click to expand all", info.onHidden)}
         </>
       )}
@@ -289,14 +292,21 @@ const ROW_MARK_W = 16;
 export function BarMenu({
   label,
   title,
+  iconOnly,
   accent,
+  on,
   open,
   onToggle,
   onAlt,
 }: {
   label: ReactNode;
   title: string;
+  iconOnly?: boolean;
   accent?: boolean;
+  /** Something in its panel is on: drawn as a toggled button (a wash and a
+   hairline, the ink unchanged). The hover and pressed washes lie OVER it, so
+   it still reads as on while hovered. */
+  on?: boolean;
   /** Its panel is up (`aria-expanded`). */
   open?: boolean;
   onToggle: (x: number) => void;
@@ -314,7 +324,16 @@ export function BarMenu({
       // named for what it opens, not a setting with a value (its `words`).
       label={label}
       title={title}
+      iconOnly={iconOnly}
       accent={accent}
+      style={
+        on && !accent
+          ? {
+              background: `linear-gradient(var(--ptw-bar-item-bg, transparent) 0 0), ${STATUSBAR_ON_BG}`,
+              boxShadow: `inset 0 0 0 1px ${STATUSBAR_ON_BORDER}`,
+            }
+          : undefined
+      }
       popup="menu"
       expanded={open}
       onClick={(e) => {
