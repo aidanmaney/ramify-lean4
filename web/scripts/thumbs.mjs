@@ -103,6 +103,33 @@ const inkBox = () => {
   return { x: x0 - fr.left + f.scrollLeft, y: y0 - fr.top + f.scrollTop, w: x1 - x0, h: y1 - y0 };
 };
 
+/** A card shows the top of its picture, about as tall as it is wide. Where the
+ tree's top stands off to one side (the trunk of a wide tree with its
+ branches far below, a narrow trunk among long lines), the card would be half
+ empty: then the picture is the top alone, cut to its own ink. `clip` is the
+ whole picture on the page; the answer is it, or the smaller cut. */
+const CARD_RATIO = 0.92; // a card's height over its width (publish.mjs .thumb)
+const LEAN = 0.12; // how far off centre the top may stand, in picture widths
+const TOP_MIN = 440; // css px: a narrower cut magnifies the text past its neighbours
+const centreTop = ({ clip, pad, ratio, lean, min }) => {
+  const f = document.querySelector("[data-ptw-scroll]");
+  const boxes = [...f.querySelectorAll("svg rect, svg text, [data-ptw-label] > div > div, [data-ptw-hyps] > div, [data-ptw-strip] > div")]
+    .filter((el) => el.getAttribute("fill") !== "transparent")
+    .map((el) => el.getBoundingClientRect())
+    .filter((b) => b.width && b.height && b.right > clip.x && b.left < clip.x + clip.width);
+  const top = (w) => {
+    const seen = boxes.filter((b) => b.top < clip.y + w * ratio);
+    return [Math.min(...seen.map((b) => b.left)), Math.max(...seen.map((b) => b.right))];
+  };
+  let [x0, x1] = top(clip.width);
+  if (Math.abs((x0 + x1) / 2 - (clip.x + clip.width / 2)) < lean * clip.width) return clip;
+  // A narrower cut is a shorter card, which may hold less: settle.
+  for (let i = 0; i < 4; i++) [x0, x1] = top(x1 - x0 + 2 * pad);
+  const width = Math.min(clip.width, Math.max(min, x1 - x0 + 2 * pad));
+  const x = Math.min(Math.max(clip.x, (x0 + x1 - width) / 2), clip.x + clip.width - width);
+  return { x, y: clip.y, width, height: Math.min(clip.height, width * 1.3) };
+};
+
 /** Wider than this, the wide layout reads as noise at card size and the
  stacked one is pictured instead. */
 const WIDE_MAX = 1300;
@@ -134,7 +161,7 @@ async function treeShot(page, url, out) {
   });
   await page.waitForTimeout(500);
   bb = await page.evaluate(inkBox);
-  const clip = await page.evaluate(
+  const whole = await page.evaluate(
     ({ bb, pad, max, wide }) => {
       const st = document.createElement("style");
       st.textContent = "header{visibility:hidden}[data-ptw-scroll]~*,[data-ptw-scroll]>:not([data-ptw-stage]){visibility:hidden!important}";
@@ -157,6 +184,7 @@ async function treeShot(page, url, out) {
     { bb, pad: 20, max, wide },
   );
   await page.waitForTimeout(200);
+  const clip = await page.evaluate(centreTop, { clip: whole, pad: 20, ratio: CARD_RATIO, lean: LEAN, min: TOP_MIN });
   await webp(page, await page.screenshot({ clip }), CARD_W, out);
 }
 
