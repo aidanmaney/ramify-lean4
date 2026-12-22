@@ -52,6 +52,8 @@ import {
 } from "./playgroundAnswer";
 import { PlaygroundEditor, type EditorHandle } from "./playgroundEditor";
 import { isInaccessible, isUnnamedSplit, nameCasesText } from "./nameCases";
+import { PageSwitch } from "./pageSwitch";
+import { readFor, viewerHref, type PlayEntry, type ReadEntry } from "./pageLinks";
 import { freshDoc, replayText, startDoc, type PlayCache, type StartKind, type TextRun } from "./playgroundText";
 import { Codicon } from "./codiconView";
 import { DIAG_ICON, type Severity } from "./diagInk";
@@ -99,7 +101,7 @@ const EXPERIENCE = parseExperience(QUERY.get("experience"));
 /** Where a theorem's text starts. By default, its own WORKED PROOF: the first
  look is a whole tree to read and take apart (owner, 2026-12-22: opening one
  line short read as "finished, so why is it offering a step?"). Clear empties
- it, Worked proof puts it back. `?start=almost` (that proof minus its last
+ it, Show solution puts it back. `?start=almost` (that proof minus its last
  line) and `?start=fresh` (an empty body) are still there for links. A text
  the reader already saved for the theorem still wins. */
 const START: StartKind = ((s) => (s === "fresh" || s === "almost" ? s : "solved"))(QUERY.get("start"));
@@ -302,32 +304,47 @@ function LiveButton() {
   const narrow = useNarrow(NARROW_PX);
   if (!LIVE_OFFERED || (narrow && st.kind !== "loading" && st.kind !== "ready")) return null;
   if (st.kind === "gone") return null;
+  // RUNNING: a quiet status, nothing to press
   if (st.kind === "ready")
     return (
-      <span className="ptw-pg-dim" role="status">
-        Live Lean: ready
+      <span className="ptw-pg-live" data-on="" role="status" title="Lean is running in this tab: every tactic you type is checked by Lean itself">
+        <i aria-hidden="true" />
+        Real Lean
       </span>
     );
-  if (st.kind === "loading")
+  // LOADING: what it is doing and how far, the page usable meanwhile
+  if (st.kind === "loading") {
+    const frac = st.done !== undefined && st.total && st.total >= st.done ? Math.min(1, st.done / st.total) : null;
     return (
-      <span className="ptw-pg-dim" role="status">
-        Live Lean: {st.step}
-        {st.done !== undefined ? ` ${mb(st.done)}${st.total ? ` / ${mb(st.total)}` : ""}` : ""}…
+      <span className="ptw-pg-live" role="status">
+        <span>
+          Starting Lean: {st.step}
+          {st.done !== undefined ? ` ${mb(st.done)}${st.total && st.total >= st.done ? ` / ${mb(st.total)}` : ""}` : ""}…
+        </span>
+        <span className="ptw-pg-meter" aria-hidden="true">
+          <span style={frac === null ? undefined : { width: `${frac * 100}%` }} data-indeterminate={frac === null ? "" : undefined} />
+        </span>
       </span>
     );
+  }
+  // OFF: the page's main button (owner, 2026-12-22: "offer it as the
+  // prominent first option — most people viewing will be on their laptop")
   return (
-    <button
-      type="button"
-      className="ptw-pg-quiet"
-      title={
-        st.kind === "failed"
-          ? `Live Lean did not start: ${st.why} — click to try again`
-          : `Download Lean compiled to WebAssembly (about ${size} MB once, desktop browsers) so any tactic is checked by Lean in this tab, not only the ones computed in advance${ISOLATED ? "" : " — the page reloads once to turn it on"}`
-      }
-      onClick={askLive}
-    >
-      {st.kind === "failed" ? "Live Lean failed — retry" : "Run real Lean"}
-    </button>
+    <span className="ptw-pg-live">
+      <button
+        type="button"
+        data-ptw-btn=""
+        title={
+          st.kind === "failed"
+            ? `Lean did not start: ${st.why} — click to try again`
+            : `Download Lean compiled to WebAssembly so any tactic you type is checked by Lean in this tab, not only the steps worked out in advance${ISOLATED ? "" : ". The page reloads once to turn it on; your text is kept"}`
+        }
+        onClick={askLive}
+      >
+        {st.kind === "failed" ? "Lean failed — retry" : "Run real Lean"}
+      </button>
+      {st.kind !== "failed" && <span className="ptw-pg-dim ptw-pg-wide">{size} MB, about 20 s the first time</span>}
+    </span>
   );
 }
 
@@ -343,14 +360,8 @@ const NOTICE_KEY = "ramify.playground.liveNotice";
 function LiveOffer() {
   const st = useLiveStatus();
   const ready = useProbed();
-  const size = useDownloadMb();
   const narrow = useNarrow(NARROW_PX);
-  const [hidden, setHidden] = useState(
-    () =>
-      stored(NOTICE_KEY) === "never" ||
-      stored(LIVE_KEY) === "on" ||
-      !LIVE_OFFERED,
-  );
+  const [hidden, setHidden] = useState(() => stored(NOTICE_KEY) === "never" || !LIVE_OFFERED);
   if (EMBED && LIVE_BASE !== null && !narrow)
     return (
       <div className="ptw-pg-offer ptw-pg-dim">
@@ -362,17 +373,20 @@ function LiveOffer() {
     );
   if (!LIVE_OFFERED && LIVE_BLOCKED && !narrow && stored(NOTICE_KEY) !== "never")
     return <div className="ptw-pg-offer ptw-pg-dim" role="note">{LIVE_BLOCKED}</div>;
-  if (hidden || narrow || !ready || st.kind !== "off") return null;
+  if (narrow && LIVE_BASE !== null && !EMBED)
+    return (
+      <div className="ptw-pg-offer ptw-pg-dim" role="note">
+        Real Lean runs in desktop browsers; here the answers are the ones worked out in advance
+      </div>
+    );
+  // once Lean is up: something to do that shows it at work (once per reader)
+  if (hidden || !ready || st.kind !== "ready") return null;
   return (
-    <div className="ptw-pg-offer ptw-pg-dim">
-      <button
-        type="button"
-        className="ptw-pg-quiet ptw-pg-linkish"
-        onClick={askLive}
-        title={`The answers here were worked out in advance for the steps each demo expects. Run Lean in this tab and anything you type gets Lean's own answer. Desktop browsers${ISOLATED ? "" : " — the page reloads once to turn it on"}`}
-      >
-        Check any tactic with real Lean ({size} MB, once)
-      </button>
+    <div className="ptw-pg-offer ptw-pg-dim" role="status">
+      <span>
+        Lean is running in this tab. Try a step the demo didn&rsquo;t plan for, such as <code>simp</code> or{" "}
+        <code>omega</code>.
+      </span>
       <button
         type="button"
         className="ptw-pg-quiet"
@@ -381,7 +395,7 @@ function LiveOffer() {
           setHidden(true);
         }}
       >
-        Don&rsquo;t show again
+        Got it
       </button>
     </div>
   );
@@ -439,30 +453,11 @@ function hashFor(t: string): string {
 const OFF_MAP_NOTE = "Not explored in this demo — Undo to go back";
 
 /** `playground/index.json`: the theorems, in the list's order (`group`: the
- list's `## Heading` above it). */
-interface Entry {
-  name: string;
-  theorem: string;
-  title: string;
-  blurb: string;
-  statement: string;
-  group?: string;
-}
-/** `index.json`'s `read`: the site's published proofs, offered read-only —
- picking one shows the static viewer in the playground's place. Its picker
- value (and hash `t=`) is `read:<name>`. Absent when only the playground was
- published. */
-interface ReadEntry {
-  name: string;
-  proof: string;
-  title: string;
-  group?: string;
-  /** Published without a card: not offered, though its link still opens. */
-  unlisted?: boolean;
-}
+ list's `## Heading` above it), and `read`, the site's published proofs. The
+ published proofs are the VIEWER's (pageSwitch.tsx); an old `#t=read:<name>`
+ link forwards there. */
+type Entry = PlayEntry;
 const READ_PREFIX = "read:";
-const viewerHref = (r: ReadEntry, embed: boolean) =>
-  `view.html${embed ? "?embed" : ""}#file=${encodeURIComponent(r.name)}&proof=${encodeURIComponent(r.proof)}`;
 /** Entries in runs of one group, in order (a group heads its first run). */
 function grouped<T extends { group?: string }>(xs: T[]): { group: string | null; items: T[] }[] {
   const out: { group: string | null; items: T[] }[] = [];
@@ -509,6 +504,16 @@ body {
 .ptw-pg button:disabled { opacity: ${DISABLED_OPACITY}; cursor: default; }
 .ptw-pg a { color: inherit; }
 .ptw-pg-dim { opacity: ${DIM_OPACITY}; }
+/* real Lean in the header: the main button with its cost beside it, then a
+   meter while it starts, then a quiet status */
+.ptw-pg-live { display: inline-flex; align-items: center; gap: 8px; }
+.ptw-pg-live[data-on] { opacity: ${DIM_OPACITY}; gap: 6px; }
+.ptw-pg-live[data-on] i { width: 7px; height: 7px; border-radius: 50%; background: var(--ptw-proved, #2e9e5b); }
+.ptw-pg-meter { width: 90px; height: 3px; border-radius: 2px; background: ${CHROME_BORDER}; overflow: hidden; }
+.ptw-pg-meter > span { display: block; height: 100%; background: var(--vscode-textLink-foreground, currentColor); transition: width 200ms linear; }
+.ptw-pg-meter > span[data-indeterminate] { width: 30%; animation: ptw-pg-meter 1.2s ease-in-out infinite alternate; }
+@keyframes ptw-pg-meter { from { transform: translateX(-10%); } to { transform: translateX(240%); } }
+@media (prefers-reduced-motion: reduce) { .ptw-pg-meter > span[data-indeterminate] { animation: none; width: 100%; opacity: 0.5; } }
 .ptw-pg-spacer { flex: 1 1 0; }
 .ptw-pg-head select { min-width: 0; max-width: 260px; flex: 0 1 auto; }
 .ptw-pg-intro {
@@ -945,6 +950,11 @@ function PlaygroundBody({
   });
   const editor = useRef<EditorHandle>(null);
   const docRef = useRef(initialDoc);
+  // the theorem's own solution, and whether the text is it now ("Show
+  // solution" is offered only where it would change something)
+  const solvedDoc = startDoc(header, table.bake.source, "solved");
+  const sameText = (a: string, b: string) => a.trimEnd() === b.trimEnd();
+  const [atSolution, setAtSolution] = useState(() => sameText(initialDoc, solvedDoc));
   const gen = useRef(0);
   const timer = useRef<number | null>(null);
   const cache = useRef<PlayCache>(new Map());
@@ -1006,11 +1016,12 @@ function PlaygroundBody({
   const onText = useCallback(
     (doc: string) => {
       docRef.current = doc;
+      setAtSolution(sameText(doc, solvedDoc));
       store(docKey(entry.name), doc);
       if (timer.current !== null) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => replay(doc), REPLAY_MS);
     },
-    [entry.name, replay],
+    [entry.name, replay, solvedDoc],
   );
 
   const built = useMemo(() => {
@@ -1148,7 +1159,6 @@ function PlaygroundBody({
   const onUndo = useCallback((redo: boolean) => (redo ? editor.current?.redo() : editor.current?.undo()), []);
 
   const clear = () => editor.current?.setText(freshDoc(header));
-  const solvedDoc = startDoc(header, table.bake.source, "solved");
   const restore = () => editor.current?.setText(solvedDoc);
   const toggleVim = () => {
     setVimOn((v) => {
@@ -1178,14 +1188,14 @@ function PlaygroundBody({
           >
             Clear
           </button>
-          {solvedDoc !== freshDoc(header) && (
+          {solvedDoc !== freshDoc(header) && !atSolution && (
             <button
               type="button"
               className="ptw-pg-quiet"
               onClick={restore}
-              title="Put this theorem's worked proof back"
+              title="Replace your text with this theorem's finished proof (Undo brings yours back)"
             >
-              Worked proof
+              Show solution
             </button>
           )}
           <button
@@ -1347,9 +1357,14 @@ export default function Playground() {
     };
   }, []);
 
+  // an old link to a published proof (`#t=read:<name>`) goes to the viewer,
+  // where those proofs live now (an external system: navigation)
   const read = name?.startsWith(READ_PREFIX)
     ? (reads.find((r) => r.name === name.slice(READ_PREFIX.length)) ?? null)
     : null;
+  useEffect(() => {
+    if (read) location.replace(viewerHref(read.name, read.proof));
+  }, [read]);
   const entry = read ? null : (entries?.find((e) => e.name === name) ?? entries?.[0] ?? null);
   const want = entry?.name ?? null;
   useEffect(() => {
@@ -1373,13 +1388,7 @@ export default function Playground() {
 
   // The hash names the theorem (an external system: no state is set here).
   useEffect(() => {
-    if (read) {
-      const h = `#t=${encodeURIComponent(READ_PREFIX + read.name)}`;
-      if (location.hash !== h) history.replaceState(null, "", h);
-      document.title = `${read.title} — Ramify playground`;
-      return;
-    }
-    if (!want) return;
+    if (read || !want) return;
     const h = hashFor(want);
     if (location.hash !== h) history.replaceState(null, "", h);
     document.title = `${entry?.title ?? want} — Ramify playground`;
@@ -1403,11 +1412,27 @@ export default function Playground() {
           Ramify
         </a>
       )}
-      <span className="ptw-pg-dim">Playground</span>
+      {!EMBED && entry && (
+        <PageSwitch
+          on="playground"
+          other={(() => {
+            const r = readFor(entry, reads);
+            const first = reads.find((x) => !x.unlisted);
+            return r
+              ? { href: viewerHref(r.name, r.proof), title: "Read this proof in the viewer (your edits stay here)" }
+              : first
+                ? {
+                    href: viewerHref(first.name, first.proof),
+                    title: "Read the published proofs (this theorem has no page there; your edits stay here)",
+                  }
+                : { href: null, title: "No published proofs on this site" };
+          })()}
+        />
+      )}
       {entries && (
         <select
           aria-label="Theorem"
-          value={read ? READ_PREFIX + read.name : (want ?? "")}
+          value={want ?? ""}
           onChange={(e) => setName(e.target.value)}
         >
           {grouped(entries).map((g, i) => {
@@ -1424,15 +1449,6 @@ export default function Playground() {
               opts
             );
           })}
-          {grouped(reads.filter((r) => !r.unlisted || r === read)).map((g, i) => (
-            <optgroup key={`r${i}`} label={!g.group ? "Proofs to read" : /to read$/i.test(g.group) ? g.group : `${g.group} — to read`}>
-              {g.items.map((r) => (
-                <option key={r.name} value={READ_PREFIX + r.name}>
-                  {r.title}
-                </option>
-              ))}
-            </optgroup>
-          ))}
         </select>
       )}
       {extra}
@@ -1451,8 +1467,7 @@ export default function Playground() {
       {EMBED ? null : (
         <>
           <a
-            className="ptw-pg-wide"
-            data-ptw-btn=""
+            className="ptw-pg-wide ptw-pg-quiet"
             href={RELEASE_URL}
             title="Here Lean's answers were computed in advance, or come from Lean running in this tab. In VS Code the same tree follows your own files as you type."
           >
@@ -1483,29 +1498,7 @@ export default function Playground() {
         Object.entries(TOKEN_PALETTE[kind]).map(([k, v]) => [`--ptw-tok-${k}`, v]),
       )}
     >
-      {read ? (
-        <>
-          {head(
-            <>
-              <span className="ptw-pg-dim ptw-pg-wide">Read-only: a published proof</span>
-              <a
-                className="ptw-pg-quiet"
-                href={viewerHref(read, false)}
-                target={EMBED ? "_top" : undefined}
-                title="This proof in the viewer, on a page of its own"
-              >
-                Open in viewer
-              </a>
-            </>,
-          )}
-          <iframe
-            key={read.name}
-            className="ptw-pg-read"
-            src={viewerHref(read, true)}
-            title={`${read.title}, read-only`}
-          />
-        </>
-      ) : ready && entry ? (
+      {read ? null : ready && entry ? (
         <PlaygroundBody key={entry.name} entry={entry} table={ready.table} head={head} kind={kind} />
       ) : (
         <>

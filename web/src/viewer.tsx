@@ -57,6 +57,8 @@ import {
   type ViewerProof,
 } from "./viewerPayload";
 import { useNarrow, useTheme } from "./viewerHooks";
+import { PageSwitch } from "./pageSwitch";
+import { playFor, type PlayEntry, type ReadEntry } from "./pageLinks";
 import { TOKEN_PALETTE } from "./viewerTheme";
 
 type LspPos = { line: number; character: number };
@@ -530,6 +532,23 @@ export default function Viewer() {
     };
   }, [file, inline]);
 
+  // The site's list (playground/index.json): the file menu and the switch's
+  // other side. Absent on an inline page, an embed, or a site without one.
+  const [site, setSite] = useState<{ plays: PlayEntry[]; reads: ReadEntry[] } | null>(null);
+  useEffect(() => {
+    if (inline || EMBED) return;
+    let live = true;
+    fetch("playground/index.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { theorems?: PlayEntry[]; read?: ReadEntry[] } | null) => {
+        if (live && j) setSite({ plays: j.theorems ?? [], reads: j.read ?? [] });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [inline]);
+
   const onLink = useCallback((l: ViewerLink) => setLink(l), []);
   // The view reports its reading state; a value equal to the default is left
   // out of the link, so a plain link stays short. Stable, and a no-op when
@@ -572,8 +591,30 @@ export default function Viewer() {
         </a>
       )}
       {inline && <span className="ptw-viewer-brand">Ramify</span>}
-      {payload && <span className="ptw-viewer-file">{payload.file}</span>}
-      {picker}
+      {site && file && site.reads.some((r) => r.name === file) ? (
+        <select
+          aria-label="File"
+          value={file}
+          onChange={(e) => {
+            const r = site.reads.find((x) => x.name === e.target.value);
+            if (r) setLink({ file: r.name, proof: r.proof });
+          }}
+        >
+          {site.reads
+            .filter((r) => !r.unlisted || r.name === file)
+            .map((r) => (
+              <option key={r.name} value={r.name}>
+                {r.title ?? r.name}
+              </option>
+            ))}
+        </select>
+      ) : (
+        payload && <span className="ptw-viewer-file">{payload.file}</span>
+      )}
+      {payload && payload.proofs.length > 1 ? picker : null}
+      {site && payload && file && (
+        <PageSwitch on="viewer" other={playSide(file, link.proof ?? payload.proofs[0]?.name ?? undefined, payload.source, site.plays)} />
+      )}
       <span className="ptw-viewer-spacer" />
       {EMBED ? null : (
         <>
@@ -657,4 +698,17 @@ export default function Viewer() {
       )}
     </div>
   );
+}
+
+/** The switch's Playground side for this proof: the playground's own copy
+ where it has one, else disabled with the reason in plain words. */
+function playSide(file: string, proof: string | undefined, source: string, plays: PlayEntry[]) {
+  const e = playFor(file, proof, plays);
+  if (e) return { href: `playground.html#t=${encodeURIComponent(e.name)}`, title: "Edit this proof in the playground" };
+  return {
+    href: null,
+    title: /^\s*import\s+Mathlib\b/m.test(source)
+      ? "This proof uses Mathlib, which is too big to run in the browser, so it can only be read here"
+      : "Only the playground's own theorems can be edited in the browser; this one can only be read here",
+  };
 }
