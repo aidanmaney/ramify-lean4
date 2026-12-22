@@ -114,8 +114,8 @@ import {
   polishLinesOf,
   type PolishLine,
 } from "./narrate";
-import { collapseLabel, headerPrefix, type KeepSeg } from "./briefLabel";
-import { lineOffsets } from "./taggedText";
+import { headerPrefix, type KeepSeg } from "./briefLabel";
+import { briefFade } from "./briefFade";
 import { ACCENT_TEXT, CASE_FILL, COMMENT_FILL, PROSE_FILL, EDIT_BG, EDIT_TEXT, HYP_LIT_STRONG_FILL, GHOST_TEXT_FILL, TURNSTILE_FILL, TARGET_WEIGHT, MUTED_FILL, NODE_STYLES, NODE_TEXT, SEQ_STROKE, SORRY_FILL, DANGER_FILL, STICKY_BG, STICKY_BORDER, STICKY_SHADOW, CHROME_BG, chromeSurface, CHROME_BORDER, CHROME_INK, CHROME_FONT, CHROME_RADIUS, DIM_OPACITY, TOKEN_VARS, LIGHT_TOKENS, ensurePaletteStyle, observeThemeChange, resolveThemeKind, Z, CHIP_SHADOW, FAINT_OPACITY, PREVIEW_OPACITY, STUB_OPACITY, WASH_OPACITY, TREE_INK_SW_BOLD, TREE_INK_SW, LINK_STROKE_TACTIC, FOCUS_INK, CLOSED_FILL, LIGHTBULB_INK, LIGHTBULB_AUTOFIX_INK } from "./theme";
 import { HypBlock } from "./hypBlock";
 import { daggerHtml, daggerSvg } from "./dagger";
@@ -8326,6 +8326,15 @@ export default function ProofTreeView({
                       ...(node.data.type === "tactic" && !isMarker && isWipLabel(node.data.label)
                         ? { "--ptw-tok-sorry": NODE_TEXT }
                         : null),
+                      // `brief`'s row is hovered: the words it would hide fade.
+                      ...(briefPreviewOn &&
+                      node.data.type === "tactic" &&
+                      !node.data.proseLabel &&
+                      !node.data.ledger &&
+                      !node.data.elidedCut &&
+                      !node.data.synthetic
+                        ? briefFade(node.data.label, node.data.branch?.form, lines)
+                        : null),
                     }}
                   >
                   {taggedLines ? (
@@ -8656,67 +8665,6 @@ export default function ProofTreeView({
                       style={{ pointerEvents: "none" }}
                     />
                   )}
-
-                  {briefPreviewOn &&
-                    type === "tactic" &&
-                    !hideForEdit &&
-                    !node.data.proseLabel &&
-                    !node.data.ledger &&
-                    !node.data.elidedCut &&
-                    !node.data.synthetic &&
-                    (() => {
-                      const label = node.data.label;
-                      const c = collapseLabel(label, node.data.branch?.form);
-                      if (!c) return null;
-                      const offs = lineOffsets(
-                        label,
-                        lines.map((l) => l.text),
-                      );
-                      if (!offs) return null;
-
-                      const gaps: [number, number][] = [];
-                      let pos = 0;
-                      for (const k of c.keep) {
-                        if (k.srcAt > pos) gaps.push([pos, k.srcAt]);
-                        pos = Math.max(pos, k.srcAt + k.len);
-                      }
-                      if (pos < label.length) gaps.push([pos, label.length]);
-                      const rects: ReactNode[] = [];
-                      gaps.forEach(([ga, gb], gi) => {
-                        offs.forEach(([lo, hi], j) => {
-                          let a = Math.max(ga, lo);
-                          let b = Math.min(gb, hi);
-                          while (a < b && " \n".includes(label[a])) a++;
-                          while (b > a && " \n".includes(label[b - 1])) b--;
-                          if (a >= b) return;
-                          rects.push(
-                            <rect
-                              key={`${gi}:${j}`}
-                              x={
-                                -w / 2 +
-                                NODE_PAD +
-                                lines[j].indent +
-                                measureText(label.slice(lo, a), NODE_FONT_PX)
-                              }
-
-                              y={
-                                labelTop +
-                                (j + 0.5) * LINE_H +
-                                0.32 * NODE_FONT_PX +
-                                2
-                              }
-                              width={measureText(
-                                label.slice(a, b),
-                                NODE_FONT_PX,
-                              )}
-                              height={1.2}
-                              fill="var(--ptw-comment)"
-                            />,
-                          );
-                        });
-                      });
-                      return <g style={{ pointerEvents: "none" }}>{rects}</g>;
-                    })()}
 
                   {rowKeys && !taggedLines && !hideForEdit && (
                     <g>
