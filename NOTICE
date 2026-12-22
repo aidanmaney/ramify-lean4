@@ -354,6 +354,18 @@ propagate under section 4(d).
    See the License for the specific language governing permissions and
    limitations under the License.
 
+## Averia Serif Libre — the site's index page
+
+SIL Open Font Licence 1.1. Copyright (c) 2011, Dan Sayers, with Reserved Font
+Name 'Averia' and 'Averia Libre'. <http://iotic.com/averia/>
+
+*Redistributed*, unmodified: the Latin regular weight is
+`web/public/fonts/averia-serif-libre-latin-400-normal.woff2`, with the licence
+beside it as `web/public/fonts/OFL.txt`. `publish.mjs` copies both into the
+site; only the index page uses the face. Lean text keeps the code font.
+
+---
+
 ## Visual Studio Code — Code - OSS (squiggle tiles)
 
 MIT License. Copyright (c) Microsoft Corporation.

@@ -346,12 +346,35 @@ function indexPage(entries, hero, pg = null) {
     ? `<a class="hero" href="playground.html?start=almost">${pic("playground", "The playground: a proof tree with one goal still open")}<span class="open">Open the playground</span></a>
 ${vscode}`
     : vscode;
-  const body = groups
-    .map(
-      (g) =>
-        `${g.head ? `<h2>${inlineMd(g.head)}</h2>\n` : ""}<div class="grid${pg ? " small" : ""}">\n${g.items.map(card).join("\n")}\n</div>`,
-    )
-    .join("\n");
+  // THE GALLERY IS THREE CARDS AND A PILE (owner, 2026-12-22: "only show 3-4
+  // then kinda stack the rest like [ ] [ ] [ ]]]"). The pile is a button
+  // drawn as the next cards' pictures lying behind one another; pressing it
+  // deals the rest out, headings and all. The `piled` class is set by script,
+  // so without script every card is simply there.
+  const SHOWN = 3;
+  const rest = entries.slice(SHOWN);
+  const pile =
+    rest.length > 1
+      ? `<button class="pile" type="button" aria-label="Show ${rest.length} more">
+<span class="sheets">${rest
+          .slice(0, 4)
+          .reverse()
+          .map((e) => `<span class="sheet">${pic(e.name, "")}</span>`)
+          .join("")}</span>
+<span class="cap"><span class="t">${rest.length} more</span></span></button>`
+      : "";
+  let seen = 0;
+  const body = `<div class="gallery" id="gallery">
+${groups
+  .map((g) => {
+    const from = seen;
+    seen += g.items.length;
+    const cards = g.items.map((e, i) => (from + i >= SHOWN && pile ? card(e).replace('<div class="card">', '<div class="card more">') : card(e)));
+    if (pile && from < SHOWN && seen > SHOWN) cards.splice(SHOWN - from, 0, pile);
+    return `${g.head ? `<h2${from >= SHOWN && pile ? ' class="more"' : ""}>${inlineMd(g.head)}</h2>\n` : ""}<div class="grid${pg ? " small" : ""}${from >= SHOWN && pile ? " more" : ""}">\n${cards.join("\n")}\n</div>`;
+  })
+  .join("\n")}
+</div>${pile ? `\n<script>(function(){var g=document.getElementById("gallery");g.classList.add("piled");g.querySelector(".pile").onclick=function(){g.classList.remove("piled")}})()</script>` : ""}`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -362,60 +385,80 @@ ${vscode}`
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 ${THEME_BOOT}
 <style>${BOOT_CSS}
-:root { --dim: #57606a; --line: #d0d7de; --link: #1f5fae; --card: #f6f8fa; --lift: 0 6px 20px rgba(0,0,0,.12); }
+/* The owner's own style (his slides, 2026-12-22): Averia Serif Libre, big
+   centred titles in one blue, grey text on white, room, and nothing drawn
+   round anything. --title is for LARGE text only (3.6:1 on white); --link is
+   the same hue darkened to 4.5:1 for text at reading size. */
+@font-face { font-family: "Averia Serif Libre"; src: url(fonts/averia-serif-libre-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+:root { --page-fg: #595959; --line: #d9d9d9; --card-shadow: 0 1px 2px rgba(0,0,0,.10), 0 6px 16px rgba(0,0,0,.10); --card-lift: 0 2px 4px rgba(0,0,0,.12), 0 14px 28px rgba(0,0,0,.16); --dim: #6b6b6b; --title: #4285f4; --link: #2a6fe8; --code: #188038; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --dim: #aab1bb; --line: #3b404a; --link: #86b4f5; --card: #22252b; --lift: 0 6px 20px rgba(0,0,0,.5); }
+  :root:not([data-theme="light"]) { --page-fg: #c4c6cb; --line: #3b3f47; --card-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 16px rgba(0,0,0,.45); --card-lift: 0 2px 4px rgba(0,0,0,.55), 0 14px 28px rgba(0,0,0,.6); --dim: #a0a4ab; --title: #6ea1f7; --link: #8ab4f8; --code: #6cc487; }
   :root:not([data-theme="light"]) .lt { display: none; }
   :root:not([data-theme="light"]) .dk { display: block; }
 }
-:root[data-theme="dark"] { --dim: #aab1bb; --line: #3b404a; --link: #86b4f5; --card: #22252b; --lift: 0 6px 20px rgba(0,0,0,.5); }
+:root[data-theme="dark"] { --page-fg: #c4c6cb; --line: #3b3f47; --card-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 16px rgba(0,0,0,.45); --card-lift: 0 2px 4px rgba(0,0,0,.55), 0 14px 28px rgba(0,0,0,.6); --dim: #a0a4ab; --title: #6ea1f7; --link: #8ab4f8; --code: #6cc487; }
 :root[data-theme="dark"] .lt { display: none; }
 :root[data-theme="dark"] .dk { display: block; }
-body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-a { color: var(--link); text-decoration: none; }
-.top { display: flex; align-items: center; gap: 16px; max-width: 1120px; margin: 0 auto; padding: 14px 16px; }
-.brand { color: inherit; font-weight: 600; font-size: 17px; display: flex; align-items: center; gap: 8px; margin-right: auto; }
-.cta { border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; }
-.cta:hover { background: var(--card); }
-#theme { background: none; border: 1px solid var(--line); border-radius: 6px; color: inherit; width: 30px; height: 30px; cursor: pointer; display: grid; place-items: center; }
-main { max-width: 1120px; margin: 0 auto; padding: 0 16px 64px; }
-h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 600; letter-spacing: -.01em; margin: 20px 0 18px; }
-.hero { display: block; position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: var(--lift); }
+body { margin: 0; font: 17px/1.6 "Averia Serif Libre", Georgia, "Times New Roman", serif; }
+a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.top { display: flex; justify-content: flex-end; align-items: center; gap: 18px; max-width: 1040px; margin: 0 auto; padding: 14px 16px 0; }
+#theme { background: none; border: 0; color: var(--dim); width: 30px; height: 30px; cursor: pointer; display: grid; place-items: center; }
+main { max-width: 1040px; margin: 0 auto; padding: 0 16px 80px; }
+h1 { font-size: clamp(30px, 5.4vw, 56px); line-height: 1.2; font-weight: 400; color: var(--title); text-align: center; text-wrap: balance; margin: clamp(28px, 6vw, 72px) 0 clamp(36px, 6vw, 72px); }
+.hero { display: block; text-align: center; }
 .hero img { display: block; width: 100%; height: auto; }
 .hero .dk, .thumb .dk { display: none; }
-.hero .open { position: absolute; right: 14px; bottom: 14px; background: var(--link); color: var(--page-bg); border-radius: 6px; padding: 6px 14px; font-weight: 600; opacity: .92; }
-.hero:hover .open { opacity: 1; }
-.hero + .hero { margin-top: 28px; }
-.hero + .grid { margin-top: 44px; }
+.hero .open { display: inline-block; margin-top: 18px; font-size: 20px; }
+.hero + .hero { margin-top: 88px; }
+.hero + .gallery { margin-top: 96px; }
+h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 400; color: var(--title); text-align: center; margin: 88px 0 28px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 36px 28px; }
 .grid.small { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .grid.small .thumb { height: 150px; }
-h2 { font-size: 13px; font-weight: 600; text-transform: none; color: var(--dim); margin: 44px 0 12px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
 .card { position: relative; }
-.go { display: block; color: inherit; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--page-bg); transition: box-shadow .2s, transform .2s; }
-.go:hover, .go:focus-visible { box-shadow: var(--lift); transform: translateY(-2px); }
-.thumb { display: block; height: 220px; background: var(--card); border-bottom: 1px solid var(--line); }
+.thumb, .sheet { border: 1px solid var(--line); border-radius: 12px; box-sizing: border-box; background: var(--page-bg); box-shadow: var(--card-shadow); }
+.go .thumb { transition: transform .2s, box-shadow .2s; }
+.go:hover .thumb, .go:focus-visible .thumb { transform: translateY(-3px); box-shadow: var(--card-lift); }
+.pile { display: none; align-self: start; width: 100%; font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-align: center; }
+.piled .more { display: none; }
+.piled .pile { display: block; }
+.piled .grid, .piled .grid.small { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 700px) { .piled .grid, .piled .grid.small { grid-template-columns: repeat(2, 1fr); } }
+/* The pile: the next cards, same size, each a little further right and a
+   little smaller than the one in front, so their rounded edges fan out. */
+.sheets { display: block; position: relative; height: 150px; }
+.sheet { position: absolute; inset: 0 30px 0 0; overflow: hidden; transform-origin: 100% 50%; transition: transform .25s; }
+.sheet:nth-last-child(2) { transform: translateX(11px) scale(.93); }
+.sheet:nth-last-child(3) { transform: translateX(21px) scale(.86); }
+.sheet:nth-last-child(4) { transform: translateX(30px) scale(.79); }
+.pile:hover .sheet:nth-last-child(1), .pile:focus-visible .sheet:nth-last-child(1) { transform: translate(-3px, -3px); }
+.pile:hover .sheet:nth-last-child(2), .pile:focus-visible .sheet:nth-last-child(2) { transform: translateX(14px) scale(.93); }
+.pile:hover .sheet:nth-last-child(3), .pile:focus-visible .sheet:nth-last-child(3) { transform: translateX(27px) scale(.86); }
+.pile:hover .sheet:nth-last-child(4), .pile:focus-visible .sheet:nth-last-child(4) { transform: translateX(39px) scale(.79); }
+.sheet img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.sheet .dk { display: none; }
+.go { display: block; text-decoration: none; }
+.thumb { display: block; height: 220px; overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: object-position 4s ease-in-out; }
 .go:hover .thumb img, .go:focus-visible .thumb img { object-position: 50% 100%; transition-duration: 6s; }
 .thumb.none img, .hero.none img { display: none !important; }
-.hero.none { min-height: 160px; background: var(--card); }
-.cap { display: flex; align-items: baseline; gap: 8px; padding: 9px 12px 10px; }
-.t { font-weight: 500; flex: 1; min-width: 0; }
-.t code { font-size: 13px; }
-.n { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
-.dl { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; background: var(--page-bg); border: 1px solid var(--line); color: var(--dim); opacity: 0; transition: opacity .15s; }
+.hero.none { min-height: 160px; }
+.cap { display: block; text-align: center; padding: 10px 4px 0; }
+.t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.t code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--code); }
+.n { display: block; color: var(--dim); font-size: 14px; }
+.dl { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; display: grid; place-items: center; background: var(--page-bg); color: var(--dim); opacity: 0; transition: opacity .15s; }
 .card:hover .dl, .dl:focus-visible { opacity: 1; }
 .dl:hover { color: var(--link); }
-footer { max-width: 1120px; margin: 0 auto; padding: 0 16px 40px; color: var(--dim); font-size: 13px; }
-footer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .thumb img, .go { transition: none !important; } .go:hover .thumb img { object-position: 50% 0; } }
+footer { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; color: var(--dim); font-size: 15px; text-align: center; }
+footer a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .thumb img, .go .thumb, .sheet { transition: none !important; } .go:hover .thumb img { object-position: 50% 0; } }
 @media (hover: none) { .dl { opacity: 1; } }
 </style>
 </head>
 <body>
 <header class="top">
-<a class="brand" href="./">Ramify</a>
-<a class="cta" href="${RELEASE_URL}" title="The same tree, live in the infoview: edit it, see diagnostics as you type, restructure with Lean checking each change">Get Ramify for VS Code</a>
+<a href="${RELEASE_URL}">Install for VS Code</a>
 <button id="theme" type="button" aria-label="Switch theme" title="Switch theme"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg></button>
 </header>
 <main>
@@ -759,6 +802,8 @@ export async function publish(o) {
       JSON.stringify({ version: PLAYGROUND_VERSION, theorems: pg.theorems, read }),
     );
   }
+  // the index's face, self-hosted with its licence (SIL OFL 1.1) beside it
+  fs.cpSync(path.join(web, "public/fonts"), path.join(o.out, "fonts"), { recursive: true });
   fs.writeFileSync(path.join(o.out, "index.html"), indexPage(entries, hero, pg));
   fs.writeFileSync(
     path.join(o.out, "cards.json"),
