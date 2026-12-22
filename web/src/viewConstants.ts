@@ -123,6 +123,9 @@ export const HDR_FADE =
  groups and its gap above the band): the least padding below the last node,
  zoomed far out, so it can always be scrolled clear of the rail. */
 export const RAIL_CLEAR = 140;
+/** What the rail's third group, Restart File (widget only, 2026-12-22), adds
+ to it: one 26px group (22 + its padding and border) and the 6px gap. */
+export const RAIL_RESTART_CLEAR = 32;
 
 /** How far LEFT of both boxes the provenance connector's vertical run sits,
  so the elbow clears the node it leaves and the node it arrives at. */

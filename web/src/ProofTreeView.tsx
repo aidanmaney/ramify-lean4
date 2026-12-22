@@ -160,7 +160,7 @@ import { DiagPopover } from "./diagPopover";
 import { ProposalPill, type Proposal } from "./proposalPill";
 import { ArmPill } from "./armPill";
 import { OverlayInk, DashedSegment } from "./overlayInk";
-import { type Anchor, EMPTY_IDS, TOAST_MS, CHORD_MS, TOAST_ACTION_MS, errMessage, TRACE_ASK_FAILED, clipLine, CARD_PAD, CHIP_W_SORRY, addChipWidth, chipLaneXs, CHIP_W_STEP, CLOSE_RHS, SCROLLING_CSS, SCROLL_SETTLE_MS, HINT_CSS, PILL_FONT_PX, FOLLOW_TOP_FRAC, GLOBAL_DEBOUNCE_MS, globalNameCache, cachedGlobals, NUB_SLACK, FLOATER_H, HDR_REST_H, HDR_BTN_W, HDR_BTN_RIGHT, HDR_BTN_LANE, HDR_PAD_X, HDR_FADE, RAIL_CLEAR, ORIGIN_CHANNEL } from "./viewConstants";
+import { type Anchor, EMPTY_IDS, TOAST_MS, CHORD_MS, TOAST_ACTION_MS, errMessage, TRACE_ASK_FAILED, clipLine, CARD_PAD, CHIP_W_SORRY, addChipWidth, chipLaneXs, CHIP_W_STEP, CLOSE_RHS, SCROLLING_CSS, SCROLL_SETTLE_MS, HINT_CSS, PILL_FONT_PX, FOLLOW_TOP_FRAC, GLOBAL_DEBOUNCE_MS, globalNameCache, cachedGlobals, NUB_SLACK, FLOATER_H, HDR_REST_H, HDR_BTN_W, HDR_BTN_RIGHT, HDR_BTN_LANE, HDR_PAD_X, HDR_FADE, RAIL_CLEAR, RAIL_RESTART_CLEAR, ORIGIN_CHANNEL } from "./viewConstants";
 
 
 export type { ProofTreeViewProps };
@@ -4665,7 +4665,7 @@ export default function ProofTreeView({
   // shrinks (it is scaled by `zoom`), so it is floored at the rail's and the
   // strip's screen height. Only the area below the content grows — never a
   // shift of anything drawn, and never a change of `scrollTop`.
-  const padBottom = Math.max(PAD_Y, Math.ceil((RAIL_CLEAR + band.strip) / zoom));
+  const padBottom = Math.max(PAD_Y, Math.ceil((RAIL_CLEAR + (restart ? RAIL_RESTART_CLEAR : 0) + band.strip) / zoom));
   const svgH = extent.height + MARGIN.top + MARGIN.bottom + PAD_Y + padBottom;
 
   type SelVerb = { doc: SelVerbDocKey } & (
@@ -6014,6 +6014,7 @@ export default function ProofTreeView({
         onExpandAll={expandAll}
         onCollapseAll={collapseAll}
         onFit={fitWidth}
+        restart={restart}
       />
 
       <StatusBar
@@ -6077,7 +6078,6 @@ export default function ProofTreeView({
         onHelpOpenChange={setHelpOpen}
         caps={caps}
         fontFamily={codeFont}
-        restart={restart}
         status={
           baseNodes.length === 0
             ? null

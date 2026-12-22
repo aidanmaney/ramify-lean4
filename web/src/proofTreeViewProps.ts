@@ -26,7 +26,7 @@ import type { HypMarkStyle } from "./theme";
 import type { PolishLine } from "./narrate";
 import type { KeepSeg } from "./briefLabel";
 import type { CommentMode, LayoutMode } from "./viewModes";
-import type { RestartInfo } from "./statusBar";
+import type { RestartInfo } from "./topChrome";
 import type { SettingId, ViewSettings } from "./viewSettings";
 
 export interface ProofTreeViewProps {

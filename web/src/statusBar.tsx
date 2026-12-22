@@ -1,5 +1,5 @@
 // The status band: VS Code's status bar docked on the frame's bottom edge — settings (layout, context,
-// comments) and Reading on the left, the status readout, marks, the diagnostics count, `?` and Restart File
+// comments) and Reading on the left, the status readout, marks, the diagnostics count, `?`
 // on the right — its compaction ladder, and its panels.
 import {
   Fragment,
@@ -25,8 +25,6 @@ import {
   STATUSBAR_BG,
   STATUSBAR_BORDER,
   STATUSBAR_FG,
-  STATUSBAR_WARN_BG,
-  STATUSBAR_WARN_FG,
 } from "./theme";
 import {
   COMMENT_MODES,
@@ -44,7 +42,6 @@ import {
   type BarForm,
   type BarValueItem,
   DIAG_STRIP_GAP,
-  HOST_BUTTON_HIDE_CSS,
   STATUS_GAP,
   STATUS_PAD_X,
   type StatusInfo,
@@ -95,46 +92,6 @@ export interface BandPlace {
   strip: number;
 }
 
-/** RESTART FILE (2026-10-05), the band's rightmost item: what the infoview's
- own button did — `ec.api.restartFile(uri)` — plus what the widget knows.
- Widget-only: the harness (`?restart-stub`) and the static viewer pass none,
- and then there is no item and the host's button (where there is one) is left
- alone. */
-export interface RestartInfo {
-  onRestart: () => void;
-  /** Lean is elaborating this file (`$/lean/fileProgress` with ranges still
-   processing), or a restart was clicked and its payload has not arrived:
-   the icon spins. */
-  busy: boolean;
-  /** Lean said "Imports are out of date and must be rebuilt": the item turns
-   PROMINENT — VS Code's warning item, icon + "Restart File". */
-  outdated: boolean;
-}
-
-/* THE HOST BUTTON IS HIDDEN while ANY view that carries Restart File is
-mounted (the render matrix mounts many) and comes back with the last: one
-`<style>`, counted. A rule, not a DOM write to the host's element, so a host
-that re-renders its button re-hides it for free. */
-let hostRuleUsers = 0;
-let hostRuleEl: HTMLStyleElement | null = null;
-function useHostButtonHidden(active: boolean) {
-  useEffect(() => {
-    if (!active || typeof document === "undefined") return;
-    if (hostRuleUsers++ === 0) {
-      hostRuleEl = document.createElement("style");
-      hostRuleEl.setAttribute("data-ptw-host-button", "");
-      hostRuleEl.textContent = HOST_BUTTON_HIDE_CSS;
-      document.head.appendChild(hostRuleEl);
-    }
-    return () => {
-      if (--hostRuleUsers === 0) {
-        hostRuleEl?.remove();
-        hostRuleEl = null;
-      }
-    };
-  }, [active]);
-}
-
 export function StatusBar({
   onPlace,
   upToEnabled,
@@ -181,7 +138,6 @@ export function StatusBar({
   onHelpOpenChange,
   caps,
   fontFamily,
-  restart,
 }: {
   /** The band's height and the open message strip's (see `fit`). */
   onPlace: (p: BandPlace) => void;
@@ -239,8 +195,6 @@ export function StatusBar({
   onHelpOpenChange: (v: boolean) => void;
   caps: Caps;
   fontFamily: string;
-  /** Restart File, where the host can restart (the widget); absent, no item. */
-  restart?: RestartInfo;
 }) {
   // Where the open panel hangs from: the x its own item reported. Held here
   // rather than in `barOpen` because it is geometry, not view state — and the
@@ -467,8 +421,6 @@ export function StatusBar({
   content — so neither input moves when the output flips. No hysteresis. */
   const [words, setWords] = useState(99);
   const [named, setNamed] = useState(99);
-  // Restart File hides the host's own button while this band carries it.
-  useHostButtonHidden(!!restart);
   // Reached through a ref so `fit` (a stable callback) need not re-create
   // on every render of the parent; written in an effect, never in render.
   const onPlaceRef = useRef(onPlace);
@@ -525,9 +477,6 @@ export function StatusBar({
     // The short form exists only where the readout carries a name (no
     // signature header); without one the readout IS its short form.
     const statusShortW = wide(pick("status-short")) || statusW;
-    // Restart File, where there is one: its width depends on whether it is
-    // prominent (out-of-date imports), never on the stage.
-    const restartW = wide(pick("restart"));
 
     setResv((prev) =>
       Object.keys(prev).length === n &&
@@ -567,7 +516,6 @@ export function StatusBar({
       if (tIdx >= 0) right.push(itemW(tIdx, words, named));
       if (dw > 0) right.push(dw);
       right.push(helpW);
-      if (restartW > 0) right.push(restartW);
       return { l: rowW(left), r: rowW(right) };
     };
     // Whether a stage fits: both groups on the one row, at least
@@ -746,44 +694,6 @@ export function StatusBar({
     </>
   );
 
-  /* RESTART FILE (2026-10-05), the band's RIGHTMOST item — where the host's
-  own button stood, which the band now hides. At rest an icon (codicon
-  `debug-restart`, VS Code's Restart); while Lean elaborates the file, or
-  after a click until the next payload, the spinner (`loading`, VS Code's
-  `~spin`); where Lean says the imports are out of date it turns PROMINENT —
-  VS Code's warning item, icon + "Restart File" — since that is the one state
-  in which nothing else will help. A real `<button>`, so a tab stop. Drawn
-  as-is in the ghost (`data-g="restart"`). */
-  const restartBtn = restart ? (
-    <BarButton
-      label={
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-          <GlyphBox>
-            <span
-              data-ptw-spin={restart.busy ? "" : undefined}
-              style={{ display: "inline-flex", transformOrigin: "50% 50%" }}
-            >
-              <Codicon name={restart.busy ? ICON.busy : ICON["band.restart"]} />
-            </span>
-          </GlyphBox>
-          {restart.outdated ? "Restart File" : null}
-        </span>
-      }
-      title={
-        restart.outdated
-          ? "Restart File — this file's imports are out of date and must be rebuilt; restarts it, rebuilding all of its outdated dependencies"
-          : restart.busy
-            ? "Restart File — Lean is working on this file; restarts it, rebuilding all of its outdated dependencies"
-            : "Restart File — restarts this file, rebuilding all of its outdated dependencies"
-      }
-      style={
-        restart.outdated
-          ? { background: STATUSBAR_WARN_BG, color: STATUSBAR_WARN_FG }
-          : undefined
-      }
-      onClick={() => restart.onRestart()}
-    />
-  ) : null;
 
   return (
     // THE STATUS BAND (2026-10-04): VS Code's status bar, docked on the
@@ -791,7 +701,7 @@ export function StatusBar({
     // since 2026-10-05 VS Code's 22px with its top border drawn inside (an
     // inset shadow, as the workbench overlays `statusBar.border`). The
     // tree's frame ends above it (the view gives up `band`), so nothing
-    // paints under it. Restart File is its own rightmost item.
+    // paints under it. Restart File lives on the rail (2026-12-22).
     <div
       ref={cardRef}
       data-ptw-band=""
@@ -832,7 +742,7 @@ export function StatusBar({
 
         {/* RIGHT, right-aligned and so FLUSH against the band's end whatever
             the left group carries: the readout and the marks at its left end
-            (their arrival moves nothing), the count, `?`, Restart File. */}
+            (their arrival moves nothing), the count, `?`. */}
         <div style={{ ...GROUP_STYLE, marginLeft: "auto" }}>
           {statusForm > 0 && status && (
             <StatusReadout info={statusForm === 2 ? status : { ...status, name: "" }} />
@@ -844,7 +754,6 @@ export function StatusBar({
             </div>
           )}
           {helpBtn}
-          {restartBtn}
         </div>
       </div>
 
@@ -908,11 +817,6 @@ export function StatusBar({
         <span data-g="help" style={{ display: "inline-flex" }}>
           {helpBtn}
         </span>
-        {restartBtn && (
-          <span data-g="restart" style={{ display: "inline-flex" }}>
-            {restartBtn}
-          </span>
-        )}
         {/* The status readout as it will be drawn, in both forms: its actual
             text, so the strip never reserves more than it shows. */}
         {status && (

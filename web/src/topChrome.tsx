@@ -1,7 +1,7 @@
 // The floating chrome over the tree: the hop chip and link marks, the mark tabs (with the ⌥-held
 // store that turns a temporary tab into an ×), the top-centre toast, and the zoom rail.
 import { ICON } from "./icons";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import {
   getCodeFontFamily,
   BADGE_FONT_PX,
@@ -29,6 +29,8 @@ import {
   NOTIF_FG,
   chromeSurface,
   STATUSBAR_BG,
+  STATUSBAR_WARN_BG,
+  STATUSBAR_WARN_FG,
   WIDGET_SHADOW,
 } from "./theme";
 import { Codicon } from "./codiconView";
@@ -38,6 +40,7 @@ import {
   RAIL_GROUP_PAD,
   RAIL_INSET,
   RAIL_GAP,
+  HOST_BUTTON_HIDE_CSS,
 } from "./barMetrics";
 
 /** Width of an ANCHORED toast (a mark jump's `n/N · caption`): fixed, so the
@@ -181,10 +184,13 @@ function RailButton({
   glyph,
   title,
   onClick,
+  style,
 }: {
   glyph: ReactNode;
   title: string;
   onClick: () => void;
+  /** Paint over the button's own (Restart File's warning form). */
+  style?: React.CSSProperties;
 }) {
   const tip = useTip();
   return (
@@ -193,7 +199,7 @@ function RailButton({
       {...tip.props(title)}
       onClick={onClick}
       data-ptw-baritem=""
-      style={RAIL_BTN}
+      style={style ? { ...RAIL_BTN, ...style } : RAIL_BTN}
     >
       {glyph}
     </button>
@@ -555,6 +561,110 @@ export function TopCentre({
   );
 }
 
+/** RESTART FILE: what the infoview's own floating button did — `ec.api.restartFile(uri)` — plus what the widget knows.
+ Widget-only: the harness (`?restart-stub`) and the static viewer pass none,
+ and then there is no button and the host's button (where there is one) is left
+ alone. */
+export interface RestartInfo {
+  onRestart: () => void;
+  /** Lean is elaborating this file (`$/lean/fileProgress` with ranges still
+   processing), or a restart was clicked and its payload has not arrived:
+   the icon spins. */
+  busy: boolean;
+  /** Lean said "Imports are out of date and must be rebuilt": the item turns
+   PROMINENT — VS Code's warning item, icon + "Restart File". */
+  outdated: boolean;
+}
+
+/* THE HOST BUTTON IS HIDDEN while ANY view that carries Restart File is
+mounted (the render matrix mounts many) and comes back with the last: one
+`<style>`, counted. A rule, not a DOM write to the host's element, so a host
+that re-renders its button re-hides it for free. */
+let hostRuleUsers = 0;
+let hostRuleEl: HTMLStyleElement | null = null;
+function useHostButtonHidden(active: boolean) {
+  useEffect(() => {
+    if (!active || typeof document === "undefined") return;
+    if (hostRuleUsers++ === 0) {
+      hostRuleEl = document.createElement("style");
+      hostRuleEl.setAttribute("data-ptw-host-button", "");
+      hostRuleEl.textContent = HOST_BUTTON_HIDE_CSS;
+      document.head.appendChild(hostRuleEl);
+    }
+    return () => {
+      if (--hostRuleUsers === 0) {
+        hostRuleEl?.remove();
+        hostRuleEl = null;
+      }
+    };
+  }, [active]);
+}
+
+/* RESTART FILE ON THE RAIL (owner, 2026-12-22). It was the band's rightmost
+item from 2026-10-05, where it lost what the infoview's own button had: a
+FLOATING button in the panel's corner, the thing you reach for when Lean is
+stuck. It is now the rail's BOTTOM group, its own action bar nearest that
+corner. At rest the icon (codicon `debug-restart`); while Lean elaborates the
+file, or after a click until the next payload, the spinner (`loading`, VS
+Code's `~spin`); where Lean says the imports are out of date it turns
+PROMINENT — VS Code's warning item, icon + "Restart File", growing LEFT from
+the rail's right edge — the one state in which nothing else will help. The
+host's own button stays hidden while this one is drawn: it is
+`position: fixed` in the same corner and would cover the band's right end. */
+function RestartGroup({ restart }: { restart: RestartInfo }) {
+  useHostButtonHidden(true);
+  const icon = (
+    <span
+      data-ptw-spin={restart.busy ? "" : undefined}
+      style={{ display: "inline-flex", transformOrigin: "50% 50%" }}
+    >
+      <Codicon name={restart.busy ? ICON.busy : ICON["rail.restart"]} />
+    </span>
+  );
+  return (
+    <RailGroup>
+      <RailButton
+        glyph={
+          restart.outdated ? (
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                font: `${CHROME_TEXT}px ${CHROME_FONT}`,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {icon}
+              Restart File
+            </span>
+          ) : (
+            icon
+          )
+        }
+        title={
+          restart.outdated
+            ? "Restart File — this file's imports are out of date and must be rebuilt; restarts it, rebuilding all of its outdated dependencies"
+            : restart.busy
+              ? "Restart File — Lean is working on this file; restarts it, rebuilding all of its outdated dependencies"
+              : "Restart File — restarts this file, rebuilding all of its outdated dependencies"
+        }
+        style={
+          restart.outdated
+            ? {
+                width: "auto",
+                padding: "0 6px",
+                background: STATUSBAR_WARN_BG,
+                color: STATUSBAR_WARN_FG,
+              }
+            : undefined
+        }
+        onClick={() => restart.onRestart()}
+      />
+    </RailGroup>
+  );
+}
+
 export function ZoomRail({
   bottom,
   onZoomIn,
@@ -562,7 +672,10 @@ export function ZoomRail({
   onExpandAll,
   onCollapseAll,
   onFit,
+  restart,
 }: {
+  /** Restart File, where the host can restart (the widget); absent, none. */
+  restart?: RestartInfo;
   /** The px below the rail that belong to the band and an open message
    strip (`StatusBar.onPlace`): the rail stands `RAIL_GAP` above them. */
   bottom: number;
@@ -621,6 +734,7 @@ export function ZoomRail({
           onClick={onExpandAll}
         />
       </RailGroup>
+      {restart && <RestartGroup restart={restart} />}
     </div>
   );
 }

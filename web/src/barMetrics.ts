@@ -92,11 +92,12 @@ fixed; bottom: 10px; right: 10px`, 26 tall, measured in code-server
 Restart File: while a view that can restart is mounted, the host's button is
 HIDDEN (`HOST_BUTTON_HIDE_CSS`, a counted `<style>` removed with the last
 view, so the host's button returns untouched whenever Ramify is not showing)
-and the band's rightmost item calls the same `ec.api.restartFile(uri)` the
-button did (statusBar.tsx `RestartItem`). No slot, no measurement of a host
+and our own calls the same `ec.api.restartFile(uri)` the button did. Since
+2026-12-22 that is the rail's bottom group (topChrome.tsx `RestartGroup`), a
+floating button again, not a band item. No slot, no measurement of a host
 element, no second row. */
 
-/** Hides the host's own Restart File button while the band carries it. */
+/** Hides the host's own Restart File button while the rail carries ours. */
 export const HOST_BUTTON_HIDE_CSS = ".restart-file-button{display:none !important}";
 
 /** The zoom rail's corner: `RAIL_INSET` from the frame's right edge, and
