@@ -32,6 +32,6 @@ Release notes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Built on Paperproof
 
-Ramify would not exist without [Paperproof](https://github.com/Paper-Proof/paperproof), by Anton Kovsharov, Evgenia Karunus and other contributors. We graciously build upon their parser for this project.
+Ramify would not exist without [Paperproof](https://github.com/Paper-Proof/paperproof), by Anton Kovsharov, Evgenia Karunus and other contributors. We graciously build upon their parser for this project: an adapted copy of it is part of Ramify (see NOTICE).
 
 This project is MIT licensed: see [LICENSE](LICENSE). For third-party attribution see [NOTICE](NOTICE).

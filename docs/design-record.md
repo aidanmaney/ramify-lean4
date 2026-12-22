@@ -5296,3 +5296,13 @@ and `init.tar` (87 MB), which do not belong in the repository.
 **Size.** −1222 / +175 lines over web/src, the probes, the extension, Lean and the scripts (−1392 / +281 counting the rebuilt bundle and the docs); codiconView.tsx alone 359 → 61.
 
 **Why.** One notation. Two skins meant every icon, ink and mark had a second reading, every surface two looks to check, and every new piece of chrome a classic twin or a hole; and the reader who learns the VS Code idiom in the editor reads the tree with it for free — fluency compounds, a second skin splits it (owner's direction, 2026-10-28).
+
+## 2026-12-22 — Paperproof is no longer a dependency (step 1 of moving off it)
+
+**What moved.** `lean/ProofTreeParse.lean` (namespace `ProofTree.Parse`) now holds the step parser: an adapted copy of Paperproof commit `c85fb0b`'s `Services/BetterParser.lean` and `Services/GetTacticSubstring.lean` (the data structures and the walk's helpers), followed by the W2 fork `betterParserTree` (moved over verbatim from the end of `ProofTreeRecover.lean`). Both lakefiles and manifests drop the Paperproof require; `Ramify.lean`, `ProofTreeHarvest.lean`, `ProofTreeRecover.lean` and `Ppharness.lean` import `ProofTreeParse` instead of `Services.BetterParser`. Paperproof is MIT: its licence is in the new file's header and NOTICE says the parser is now adapted and redistributed rather than fetched.
+
+**What did not change.** Field names and order are Paperproof's, so both wires emit the same JSON and `web/src/paperproof.ts` is untouched. Not copied: `GetTheorems.lean` (Ramify never called it; `ProofStep.theorems` is now `List Json`, always `[]`, kept only so the wire is unchanged), `BetterParser_Tree`, `BetterParser_SingleTactic` and `parseTacticBody` (replaced by `betterParserTree` in W2). The new file is not yet a `module`: making Ramify's libraries modules is audit En8 and moves all of them together.
+
+**Checks (v4.35.0, cloud container, no Mathlib).** `ppharness --widget-data --traces` over 24 core-Lean files (the `lean/ProofTree*` fixtures with `import Ramify` stripped, `ProgramsShowcase`, `demos/playground/*`): 2.3 MB of NDJSON, byte-identical before and after (and run to run). The widget's `ProofTree.getProofTree` through a real `lake serve` (ProofWidgets v0.0.116), every declaration of 9 fixtures: identical apart from the fixture's own path inside a hygienic goal name; `probe lsp --all --wire` on the tour: both wires identical. `scripts/check-dist.sh` passes.
+
+**Next.** Step 2 is Ramify's own wire format (audit W1), which retires `web/src/paperproof.ts`'s mirror; its shape waits on which Paperproof limits matter most to the owner.

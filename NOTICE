@@ -6,9 +6,12 @@ work below. Nothing here is a Ramify licence — each item keeps its own.
 They are not on the same footing, and the distinction matters for what
 this repository actually hands you:
 
-* **Paperproof** and **ProofWidgets** are *dependencies*. Lake fetches them
-  when you build, at the revisions pinned in `dist/lakefile.toml` and
-  `dist/lake-manifest.json`. No copy of either is redistributed here.
+* **ProofWidgets** is a *dependency*. Lake fetches it when you build, at the
+  revision pinned in `dist/lakefile.toml` and `dist/lake-manifest.json`. No
+  copy of it is redistributed here.
+* **Paperproof** is *adapted and redistributed*. Part of its parser is copied,
+  with changes, into `lean/ProofTreeParse.lean`, which carries Paperproof's
+  licence in its header.
 * **@leanprover/unicode-input** is *redistributed*. Its table and state machine
   are compiled into `web/dist/proofTreeWidget.js`, which is a tracked file in
   this repository, so a copy of that code ships with Ramify.
@@ -24,9 +27,14 @@ MIT licence. Copyright (c) 2023 Anton Kovsharov.
 <https://github.com/Paper-Proof/paperproof>
 
 By Anton Kovsharov, Evgenia Karunus and other contributors. We graciously
-build upon their parser for this project: Ramify uses Paperproof's
-`BetterParser_Tree` unchanged, as a dependency pinned to one commit, and mirrors
-its `ProofStep`, `GoalInfo` and `Hypothesis` structures.
+build upon their parser for this project. Until 2026-12 Ramify required
+Paperproof as a Lake dependency pinned to commit
+`c85fb0b45ce9ebaaa4715c7d043aadda80306c46`. It no longer does:
+`lean/ProofTreeParse.lean` holds an adapted copy of that commit's
+`Services/BetterParser.lean` and `Services/GetTacticSubstring.lean` (moved into
+Ramify's own namespace, with the per-declaration print table of
+`betterParserTree`), and its `ProofStep`, `GoalInfo` and `Hypothesis`
+structures, which `web/src/paperproof.ts` mirrors.
 
     MIT License
 

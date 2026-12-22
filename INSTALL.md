@@ -25,7 +25,6 @@ You also need the [Lean 4 VS Code extension](https://marketplace.visualstudio.co
 | Lean | `v4.35.0` (the package's `lean-toolchain`) |
 | Mathlib, if your project uses it | `v4.35.0` |
 | ProofWidgets | `v0.0.116` (what Mathlib `v4.35.0` pins, so the two resolve to one copy) |
-| Paperproof | pinned by commit in `dist/lakefile.toml`; never a floating `rev` |
 | VS Code | 1.85 or later |
 | Lean 4 VS Code extension (`leanprover.lean4`) | required |
 | Operating system | macOS is what Ramify is developed and tested on. Linux and Windows are expected to work but are less tested, so expect rough edges and please report them |
@@ -73,7 +72,7 @@ Then:
 lake update ramify && lake build
 ```
 
-This will pull the **Paperproof** Lean 4 library, whose parser is where every Ramify tree starts (see [NOTICE](NOTICE)), and **ProofWidgets v0.0.116**, needed for rendering javascript in the infoview (this is the same version Mathlib `v4.35.0` pins, so Mathlib projects resolve to one copy rather than conflicting). Note: neither pulls Mathlib.
+This will pull **ProofWidgets v0.0.116**, needed for rendering javascript in the infoview (this is the same version Mathlib `v4.35.0` pins, so Mathlib projects resolve to one copy rather than conflicting). It does not pull Mathlib. Ramify's parser, adapted from Paperproof's (see [NOTICE](NOTICE)), is part of Ramify itself.
 
 A fresh build will take a few minutes; mostly building ProofWidgets. Further builds will be much faster since they need only rebuild Ramify.
 
@@ -302,7 +301,7 @@ Release notes are in [CHANGELOG.md](CHANGELOG.md); to report a security problem 
 
 ```python
 dist/                       the Lake package and sample files
-  lakefile.toml             requires Paperproof + ProofWidgets, no Mathlib
+  lakefile.toml             requires ProofWidgets only, no Mathlib
   lean-toolchain            v4.35.0
   lake-manifest.json        pinned dependency set
   Demo.lean                 the try-it file
@@ -320,6 +319,6 @@ ext/ramify/       the VS Code extension
 > [!Note]
 > The layout above is what an install gives you, and it is a subset of this repository — you are reading the source. `dist/` is assembled by `./package.sh` and copied to this repository's `main` branch, which is what the instructions above clone; development happens here on `dev`. Sources are shared rather than copied: every library in `dist/lakefile.toml` points its source directory back at `lean/`, so the two cannot drift. `web/dist/proofTreeWidget.js` is minified there and here alike — it is a build artifact of `web/src/`, tracked because `Ramify.lean` reads it with `include_str` and a fresh clone runs no npm step.
 
-Ramify is MIT licensed; see [LICENSE](LICENSE). It builds on Paperproof, ProofWidgets and `@leanprover/unicode-input`; see [NOTICE](NOTICE) for the breakdown.
+Ramify is MIT licensed; see [LICENSE](LICENSE). It builds on Paperproof (an adapted copy of its parser), ProofWidgets and `@leanprover/unicode-input`; see [NOTICE](NOTICE) for the breakdown.
 
 [^1]: It's likely possible the widget works with other editors but this is not currently tested/supported. Doing so is left as an exercise for the user.
