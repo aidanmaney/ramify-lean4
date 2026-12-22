@@ -135,3 +135,6 @@ export const ORIGIN_CHANNEL = 12;
  overlay grows to hold it, so clicks pass where it is empty). */
 export const COMPLETION_MAX_W = 520;
 export const COMPLETION_MAX_H = 168;
+
+/** A `sorry` (or `admit`) step: the stub the author has not filled in. */
+export const isWipLabel = (label: string) => /^(sorry|admit)$/.test(label.trim());

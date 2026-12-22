@@ -138,6 +138,7 @@ import { type CodiconName } from "./codicon";
 import { PillPlace } from "./selectionPill";
 import { pillCandidates } from "./pillPlace";
 import { DiagMark, SquigglePatterns } from "./squiggle";
+import { WIP_FILL, WipPattern } from "./wipStripes";
 import { ringPath } from "./ringPath";
 import { diagGlyphOf, diagWordOf } from "./diagInk";
 import { TopCentre, TourTab, ZoomRail } from "./topChrome";
@@ -160,7 +161,7 @@ import { DiagPopover } from "./diagPopover";
 import { ProposalPill, type Proposal } from "./proposalPill";
 import { ArmPill } from "./armPill";
 import { OverlayInk, DashedSegment } from "./overlayInk";
-import { type Anchor, EMPTY_IDS, TOAST_MS, CHORD_MS, TOAST_ACTION_MS, errMessage, TRACE_ASK_FAILED, clipLine, CARD_PAD, CHIP_W_SORRY, addChipWidth, chipLaneXs, CHIP_W_STEP, CLOSE_RHS, SCROLLING_CSS, SCROLL_SETTLE_MS, HINT_CSS, PILL_FONT_PX, FOLLOW_TOP_FRAC, GLOBAL_DEBOUNCE_MS, globalNameCache, cachedGlobals, NUB_SLACK, FLOATER_H, HDR_REST_H, HDR_BTN_W, HDR_BTN_RIGHT, HDR_BTN_LANE, HDR_PAD_X, HDR_FADE, RAIL_CLEAR, RAIL_RESTART_CLEAR, ORIGIN_CHANNEL } from "./viewConstants";
+import { type Anchor, EMPTY_IDS, TOAST_MS, CHORD_MS, TOAST_ACTION_MS, errMessage, TRACE_ASK_FAILED, clipLine, CARD_PAD, CHIP_W_SORRY, addChipWidth, chipLaneXs, CHIP_W_STEP, CLOSE_RHS, SCROLLING_CSS, SCROLL_SETTLE_MS, HINT_CSS, PILL_FONT_PX, FOLLOW_TOP_FRAC, GLOBAL_DEBOUNCE_MS, globalNameCache, cachedGlobals, NUB_SLACK, FLOATER_H, HDR_REST_H, HDR_BTN_W, HDR_BTN_RIGHT, HDR_BTN_LANE, HDR_PAD_X, HDR_FADE, RAIL_CLEAR, RAIL_RESTART_CLEAR, isWipLabel, ORIGIN_CHANNEL } from "./viewConstants";
 
 
 export type { ProofTreeViewProps };
@@ -6274,6 +6275,7 @@ export default function ProofTreeView({
           style={{ position: "absolute", left: 0, top: 0 }}
         >
           <SquigglePatterns />
+          <WipPattern />
           <g
             transform={`translate(${MARGIN.left + PAD_X},${MARGIN.top + PAD_Y})`}
           >
@@ -8036,6 +8038,23 @@ export default function ProofTreeView({
                     />
                   )}
 
+                  {/* A `sorry` STEP wears the construction stripes, as the
+                      `sorry` chip that writes it does (wipStripes.tsx). */}
+                  {node.data.type === "tactic" &&
+                    !isMarker &&
+                    isWipLabel(node.data.label) &&
+                    !hideForEdit && (
+                      <rect
+                        x={-w / 2}
+                        y={boxTop}
+                        width={w}
+                        height={h}
+                        rx={boxRx}
+                        fill={WIP_FILL}
+                        pointerEvents="none"
+                      />
+                    )}
+
                   {/* The KEYBOARD RING: the box grown by 3 (5 on a GHOST,
                       whose dashed border a ring 1px off read as one mixed
                       dotted line), in the focus ink, drawn only while the
@@ -8812,7 +8831,7 @@ export default function ProofTreeView({
                                   height={FRONTIER_H}
                                   fontSize={10}
                                   color={SORRY_FILL}
-
+                                  look="stripes"
                                   onPick={chipSorry}
                                 />
                                 )}
@@ -8829,6 +8848,7 @@ export default function ProofTreeView({
                                 height={FRONTIER_H}
                                 fontSize={10}
                                 color={NODE_STYLES.tactic.stroke}
+                                look="fill"
                                 onPick={chipCalc}
                               />
                             )}
@@ -8846,6 +8866,7 @@ export default function ProofTreeView({
                                 height={FRONTIER_H}
                                 fontSize={10}
                                 color={NODE_STYLES.tactic.stroke}
+                                look="fill"
                                 onPick={chipStep}
                               />
                             )}

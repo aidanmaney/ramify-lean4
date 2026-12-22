@@ -20,6 +20,7 @@ import { CHIP_GAP, CHIP_H, CHIP_W_ADD, FRONTIER_H, SLOT_PAD_X, chipWidth } from 
 import { Codicon } from "./codiconView";
 import { type CodiconName } from "./codicon";
 import { ICON } from "./icons";
+import { WIP_FILL } from "./wipStripes";
 
 /** A chip's or the pager's codicon, px square (inside the chip's measured
  width: the glyph string still sizes the chip, so nothing measured moves). */
@@ -101,6 +102,7 @@ export function FrontierChip({
 
   fontFamily = "monospace",
   solid,
+  look = "outline",
   height = CHIP_H,
   onPick,
   keyboard,
@@ -117,6 +119,11 @@ export function FrontierChip({
   fontFamily?: string;
 
   solid?: boolean;
+  /** How the chip's box is drawn. `outline` (a pill's) is the stroke alone;
+   `fill` (2026-12-22, a frontier chip) is the tactic box's own soft fill
+   with NO outline and the label in the tree's text ink; `stripes` is that
+   fill wearing the construction stripes (`sorry`: unfinished work). */
+  look?: "outline" | "fill" | "stripes";
   /** The chip's height: a pill's `CHIP_H`, or the frontier lane's own. */
   height?: number;
   onPick: () => void;
@@ -171,24 +178,50 @@ export function FrontierChip({
       }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <rect
-        x={0}
-        y={0}
-        width={width}
-        height={height}
-        rx={CHROME_RADIUS}
-        fill="transparent"
-        stroke={focused ? FOCUS_INK : color}
-        strokeWidth={focused ? 2 : TREE_INK_SW}
-        strokeDasharray={solid ? undefined : "3 2"}
-      />
+      {look === "outline" ? (
+        <rect
+          x={0}
+          y={0}
+          width={width}
+          height={height}
+          rx={CHROME_RADIUS}
+          fill="transparent"
+          stroke={focused ? FOCUS_INK : color}
+          strokeWidth={focused ? 2 : TREE_INK_SW}
+          strokeDasharray={solid ? undefined : "3 2"}
+        />
+      ) : (
+        <>
+          <rect
+            x={0}
+            y={0}
+            width={width}
+            height={height}
+            rx={CHROME_RADIUS}
+            fill={NODE_STYLES.tactic.fill}
+            stroke={focused ? FOCUS_INK : "none"}
+            strokeWidth={focused ? 2 : 0}
+          />
+          {look === "stripes" && (
+            <rect
+              x={0}
+              y={0}
+              width={width}
+              height={height}
+              rx={CHROME_RADIUS}
+              fill={WIP_FILL}
+              pointerEvents="none"
+            />
+          )}
+        </>
+      )}
       {icon ? (
         <Codicon
           name={icon}
           size={CHIP_ICON}
           x={width / 2 - CHIP_ICON / 2}
           y={height / 2 - CHIP_ICON / 2}
-          color={color}
+          color={look === "outline" ? color : NODE_TEXT}
         />
       ) : (
         <text
@@ -198,7 +231,7 @@ export function FrontierChip({
           dy="0.32em"
           fontSize={fontSize}
           fontFamily={fontFamily}
-          fill={color}
+          fill={look === "outline" ? color : NODE_TEXT}
           style={{ userSelect: "none", letterSpacing: 0 }}
         >
           {glyph}
