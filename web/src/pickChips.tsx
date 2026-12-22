@@ -136,11 +136,22 @@ export function FrontierChip({
 }) {
   const tip = useTip();
   const [focused, setFocused] = useState(false);
+  const [over, setOver] = useState(false);
   return (
     <g
       transform={`translate(${x},0)`}
       style={{ cursor: "pointer", outline: "none" }}
       {...tip.props(title)}
+      // the tip's own enter/leave AND the hover paint: spread alone, a
+      // second `onPointerEnter` would replace the tip's and it never showed
+      onPointerEnter={(e) => {
+        setOver(true);
+        tip.ctl.enter(e.currentTarget);
+      }}
+      onPointerLeave={(e) => {
+        setOver(false);
+        tip.ctl.leave(e.currentTarget);
+      }}
       {...(keyboard
         ? {
             role: "button",
@@ -197,10 +208,8 @@ export function FrontierChip({
             y={0}
             width={width}
             height={height}
-            rx={CHROME_RADIUS}
+            rx={SLOT_RX}
             fill={NODE_STYLES.tactic.fill}
-            stroke={focused ? FOCUS_INK : "none"}
-            strokeWidth={focused ? 2 : 0}
           />
           {look === "stripes" && (
             <rect
@@ -208,11 +217,24 @@ export function FrontierChip({
               y={0}
               width={width}
               height={height}
-              rx={CHROME_RADIUS}
+              rx={SLOT_RX}
               fill={WIP_FILL}
               pointerEvents="none"
             />
           )}
+          {/* the tactic box's own outline, on top of the stripes, as a
+              `sorry` step in the tree wears it; firmer under the pointer */}
+          <rect
+            x={0}
+            y={0}
+            width={width}
+            height={height}
+            rx={SLOT_RX}
+            fill="none"
+            stroke={focused ? FOCUS_INK : color}
+            strokeWidth={focused ? 2 : over ? TREE_INK_SW_BOLD : TREE_INK_SW}
+            pointerEvents="none"
+          />
         </>
       )}
       {icon ? (
@@ -273,8 +295,16 @@ export function NextStepSlot({
       style={{ cursor: "pointer" }}
       data-ptw-slot=""
       {...tip.props(title)}
-      onPointerEnter={() => setOver(true)}
-      onPointerLeave={() => setOver(false)}
+      // the tip's own enter/leave AND the hover paint: spread alone, a
+      // second `onPointerEnter` would replace the tip's and it never showed
+      onPointerEnter={(e) => {
+        setOver(true);
+        tip.ctl.enter(e.currentTarget);
+      }}
+      onPointerLeave={(e) => {
+        setOver(false);
+        tip.ctl.leave(e.currentTarget);
+      }}
       onClick={(e) => {
         e.stopPropagation();
         onPick();
