@@ -388,8 +388,10 @@ const useAltHeld = (): boolean =>
 
 /** THE TOP-CENTRE STACK: the MODAL BANNER, and the TOAST beneath it.
 
-The banner says "you are in a mode" — a picking mode, the staged calc fill, an
-armed delete, to-cursor — for as long as the mode is up. It used to be an item
+The banner says "you are in the middle of something" — the staged calc fill,
+an armed delete — until you finish or leave it. A mode you READ in never wears
+one (`up to cursor` did until 2026-12-22, over the proof's first lines): the
+band's readout counts what it leaves out. It used to be an item
 spliced into the STATUS BAR's left group, which made entering a mode RESHUFFLE
 the row: every item to its right moved, so arming a delete shifted the very
 controls you might be reaching for next. Here the bar never changes shape while

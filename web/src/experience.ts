@@ -170,7 +170,8 @@ export const READING_OPTIONS: readonly ReadingOption[] = [
   {
     id: "upToCursor",
     label: "up to cursor",
-    title: "Draw only down to the editor cursor",
+    title:
+      "Draw only down to the editor cursor — the bar counts what is below it",
   },
   {
     // OFF at every level (owner, 2026-12-22): by default colour is kept for

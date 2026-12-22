@@ -47,6 +47,7 @@ import {
   STATUS_PAD_X,
   BAR_ICON_PAD,
   type StatusInfo,
+  statusActs,
 } from "./barMetrics";
 import {
   BarButton,
@@ -438,7 +439,7 @@ export function StatusBar({
   // steps refers to"): nothing open and nothing hidden is no readout, and the
   // step count lives in its tip.
   const status =
-    facts && (facts.name || facts.open > 0 || facts.hidden > 0) ? facts : null;
+    facts && (facts.name || statusActs(facts)) ? facts : null;
   // Whether the status readout is drawn. Decided in `fit` from the ghost and
   // the frame alone, like the stage.
   const [statusForm, setStatusForm] = useState<0 | 1 | 2>(0);
@@ -813,7 +814,7 @@ export function StatusBar({
             <span data-g="status" style={{ display: "inline-flex" }}>
               <StatusReadout info={status} />
             </span>
-            {status.name && (status.open > 0 || status.hidden > 0) && (
+            {status.name && statusActs(status) && (
               <span data-g="status-short" style={{ display: "inline-flex" }}>
                 <StatusReadout info={{ ...status, name: "" }} />
               </span>

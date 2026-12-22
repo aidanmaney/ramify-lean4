@@ -789,12 +789,12 @@ export default function ProofTreeView({
 
     // LAST: to-cursor hides nodes with no gesture of its own to back out of,
     // so Esc reaches it only once nothing else is up. Two deliberate details.
-    // `up` is the MODE, not `upToHide.size > 0` (the breadcrumb's test) — that
+    // `up` is the MODE, not `upToHide.size > 0` (what the band counts) — that
     // memo is declared far below this table — so Esc also leaves a mode that
     // happens to hide nothing. And `off` is the BARE setter, not the toasting
     // `applyUpToCursor`: every entry here is a plain setter because `layerOff`
     // is called during RENDER, and `showToast` reads a ref (the react-hooks/refs
-    // taint). The bar's `✕` toasts; Esc just leaves.
+    // taint). The band's `N below` toasts; Esc just leaves.
     {
       id: "upTo",
       up: upToCursor,
@@ -4038,14 +4038,7 @@ export default function ProofTreeView({
           ink: DANGER_FILL,
           onExit: layerOff("arming"),
         }
-      : upToCursor && upToHide && upToHide.size > 0
-        ? {
-            text: `up to cursor · ${upToHide.size} hidden below the cursor`,
-            title: "Show the whole proof again (Esc)",
-            ink: SEQ_STROKE,
-            onExit: () => applyReading("upToCursor", false),
-          }
-        : null;
+      : null;
 
   const floaterRows = [!!headerExtra];
   const floaterTop = (row: number) =>
@@ -4273,17 +4266,21 @@ export default function ProofTreeView({
         .map((n) => n.id),
     [baseNodes],
   );
-  const hiddenCount = useMemo(
-    () =>
-      treeNodes.reduce(
-        (sum, n) =>
-          sum +
-          (n.folded?.tactics.length ?? 0) +
-          (n.elidedCut && !n.elidedCut.combined ? n.elidedCut.tactics.length : 0),
-        0,
-      ),
-    [treeNodes],
-  );
+  // `hidden` = what folds and skips took, `below` = what `up to cursor` leaves
+  // out (those steps' own folds with them): one step is never in both.
+  const [hiddenCount, belowCount] = useMemo(() => {
+    let hidden = 0;
+    let below = 0;
+    for (const n of treeNodes) {
+      const cut =
+        (n.folded?.tactics.length ?? 0) +
+        (n.elidedCut && !n.elidedCut.combined ? n.elidedCut.tactics.length : 0);
+      if (!upToHide?.has(n.id)) hidden += cut;
+      else if (n.elidedCut) below += n.elidedCut.tactics.length;
+      else below += cut + (n.type === "tactic" && !n.synthetic ? 1 : 0);
+    }
+    return [hidden, below];
+  }, [treeNodes, upToHide]);
   // The declaration's name as the author wrote it (the header's last word of
   // `keyword name`), else the server's proof id unless that is a position.
   // The readout names the declaration ONLY where no signature header is
@@ -6111,8 +6108,10 @@ export default function ProofTreeView({
                 steps: stepCount,
                 open: openGoalIds.length,
                 hidden: hiddenCount,
+                below: upToLine === null ? null : belowCount,
                 onOpen: goToOpenGoal,
                 onHidden: expandAll,
+                onBelow: () => applyReading("upToCursor", false),
               }
         }
         diag={

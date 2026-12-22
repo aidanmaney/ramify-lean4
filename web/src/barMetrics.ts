@@ -270,18 +270,28 @@ export interface StatusInfo {
   steps: number;
   open: number;
   hidden: number;
+  /** Steps `up to cursor` leaves out, below the cursor; null while it is off.
+   0 is shown: the part stands for the whole mode, so the bar does not change
+   shape on the proof's last step. */
+  below: number | null;
   onOpen: () => void;
   onHidden: () => void;
+  onBelow: () => void;
 }
 
+/** Whether the readout has a count to show. */
+export const statusActs = (i: StatusInfo): boolean =>
+  i.open > 0 || i.hidden > 0 || i.below !== null;
+
 /** The words of the status readout, each part where it is non-zero: `1 open`,
- `4 hidden` (the name, where there is one, leads; `5 steps` is the tip's alone). One coding for the
+ `4 hidden`, `7 below` (the name, where there is one, leads; `5 steps` is the tip's alone). One coding for the
  drawn readout, its tip and its ghost. */
-export function statusParts(i: Pick<StatusInfo, "steps" | "open" | "hidden">) {
+export function statusParts(i: Pick<StatusInfo, "steps" | "open" | "hidden" | "below">) {
   return {
     steps: `${i.steps} ${i.steps === 1 ? "step" : "steps"}`,
     open: i.open > 0 ? `${i.open} open` : null,
     hidden: i.hidden > 0 ? `${i.hidden} hidden` : null,
+    below: i.below !== null ? `${i.below} below` : null,
   };
 }
 
@@ -289,12 +299,13 @@ export function statusParts(i: Pick<StatusInfo, "steps" | "open" | "hidden">) {
  naming only the gestures that are there. */
 export function statusTip(i: StatusInfo): string {
   const p = statusParts(i);
-  const text = [i.name || null, p.steps, p.open, p.hidden]
+  const text = [i.name || null, p.steps, p.open, p.hidden, p.below]
     .filter((x): x is string => x !== null)
     .join(" · ");
   const acts = [
     p.open ? "open to go to the next open goal" : null,
     p.hidden ? "hidden to expand all" : null,
+    p.below ? "below to draw the whole proof" : null,
   ].filter((x): x is string => x !== null);
   return `Status: ${text}${acts.length > 0 ? ` — click ${acts.join(", ")}` : ""}`;
 }
