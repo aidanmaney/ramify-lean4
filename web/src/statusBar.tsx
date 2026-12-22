@@ -378,9 +378,8 @@ export function StatusBar({
       // Every value it could show: the widest is what the row reserves, so
       // stepping from 2/5 to 3/5 moves nothing to its right.
       values: ["–/99", "99/99", "off"],
-      // The OFF value dims, exactly as `Width: full` does, instead of
-      // reading as a place in a reading that is not happening.
-      dim: marksOff,
+      // NOT dimmed (2026-12-22): it is a button, and dim is for what cannot
+      // be clicked. `off` says the state in words.
       // Every title opens `Marks: <value> — `, so the name the VALUE form
       // drops is the first thing its tip says.
       title: marksOff
@@ -681,7 +680,8 @@ export function StatusBar({
             >
               {it.glyph}
               {form === "named" && it.name ? (
-                <span style={{ opacity: DIM_OPACITY }}>{it.name}:</span>
+                // Full ink: dim is for what cannot be clicked (2026-12-22).
+                <span>{it.name}:</span>
               ) : null}
               {valueSpan}
             </span>

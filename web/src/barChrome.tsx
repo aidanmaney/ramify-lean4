@@ -115,11 +115,14 @@ export function BarButton({
  ghost measures one unit; its two counts that can be acted on are real
  `<button>`s styled as text (`BARE_BTN`) — `open` goes to the next open goal,
  `hidden` expands everything — and the name and the step count are inert.
- Drawn at `DIM_OPACITY`, like secondary text. */
+ The inert parts are drawn at `DIM_OPACITY`; the buttons at full ink. */
 export function StatusReadout({ info }: { info: StatusInfo }) {
   const { props, ctl } = useTip();
   const p = statusParts(info);
-  const sep = <span style={{ whiteSpace: "pre" }}> · </span>;
+  // DIM IS FOR WHAT CANNOT BE CLICKED (owner, 2026-12-22): the name, the
+  // step count and the separators are dim; the two counts that act are not.
+  const dimInk = { opacity: DIM_OPACITY } as const;
+  const sep = <span style={{ whiteSpace: "pre", ...dimInk }}> · </span>;
   const btn = (text: string, label: string, run: () => void) => {
     const n = parseInt(text, 10);
     const tip = label.replace("{n}", Number.isNaN(n) ? text : String(n));
@@ -160,17 +163,16 @@ export function StatusReadout({ info }: { info: StatusInfo }) {
         padding: `0 ${STATUS_GAP}px`,
         whiteSpace: "pre",
         flexShrink: 0,
-        opacity: DIM_OPACITY,
         fontVariantNumeric: "tabular-nums",
       }}
     >
       {info.name && (
         <>
-          <span>{info.name}</span>
+          <span style={dimInk}>{info.name}</span>
           {sep}
         </>
       )}
-      <span>{p.steps}</span>
+      <span style={dimInk}>{p.steps}</span>
       {p.open && (
         <>
           {sep}
