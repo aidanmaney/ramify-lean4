@@ -231,12 +231,44 @@ outside VS Code, so both are the mechanism removed rather than a measured bug
 fixed; if a short frame survives them, the remaining suspect is the user's own
 `lean4.infoViewStyle` CSS, which the host concatenates into the webview's
 stylesheet verbatim. */
+/** THE FRAME BLEEDS TO THE PANEL'S EDGES (2026-12-22, owner report: the
+ status band's top rule stopped ~23px short on the left and ~13px on the
+ right, the infoview's own indentation around a widget). The widget's root
+ takes negative side margins equal to the gap between its container and the
+ client box of the nearest ancestor that clips or scrolls sideways (else the
+ document's), so the frame, the tree's canvas and the band all run edge to
+ edge of that box and never past it — past it would be a horizontal
+ scrollbar. Measured off the PARENT, which the margins do not move. */
+type Bleed = { left: number; right: number };
+const NO_BLEED: Bleed = { left: 0, right: 0 };
+function bleedOf(el: HTMLElement): Bleed {
+  const parent = el.parentElement;
+  if (!parent) return NO_BLEED;
+  let box: HTMLElement = document.documentElement;
+  for (let a = parent.parentElement; a; a = a.parentElement) {
+    const ox = getComputedStyle(a).overflowX;
+    if (ox !== "visible") {
+      box = a;
+      break;
+    }
+  }
+  const p = parent.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  const boxLeft = box === document.documentElement ? 0 : b.left + box.clientLeft;
+  const boxRight = boxLeft + box.clientWidth;
+  const left = Math.max(0, Math.round(p.left - boxLeft));
+  const right = Math.max(0, Math.round(boxRight - p.right));
+  return { left, right };
+}
+
 function useFrameOffset(): {
   rootRef: React.RefObject<HTMLDivElement | null>;
   offset: number;
+  bleed: Bleed;
 } {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [offset, setOffset] = useState(0);
+  const [bleed, setBleed] = useState<Bleed>(NO_BLEED);
   const measure = useCallback(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -245,6 +277,10 @@ function useFrameOffset(): {
 
     const top = el.getBoundingClientRect().top;
     setOffset((prev) => (Math.abs(prev - top) > 1 ? top : prev));
+    const b = bleedOf(el);
+    setBleed((prev) =>
+      prev.left === b.left && prev.right === b.right ? prev : b,
+    );
   }, []);
   useEffect(() => {
     const el = rootRef.current;
@@ -271,7 +307,7 @@ function useFrameOffset(): {
     };
   }, [measure]);
   useLayoutEffect(measure);
-  return { rootRef, offset };
+  return { rootRef, offset, bleed };
 }
 
 interface TacticEditEntry {
@@ -491,7 +527,7 @@ export default function ProofTreeWidget(props: PanelWidgetProps) {
   const ec = useContext(EditorContext);
   const pos = props.pos;
   useSectionOrderCss();
-  const { rootRef, offset } = useFrameOffset();
+  const { rootRef, offset, bleed } = useFrameOffset();
 
   const [panelOpen, setPanelOpen] = useState(true);
 
@@ -1464,7 +1500,10 @@ export default function ProofTreeWidget(props: PanelWidgetProps) {
           : "Loading proof tree…"}
     </div>
   ) : (
-    <div ref={rootRef}>
+    <div
+      ref={rootRef}
+      style={{ marginLeft: -bleed.left, marginRight: -bleed.right }}
+    >
 
       {relayError && (
         <div

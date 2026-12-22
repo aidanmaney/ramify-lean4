@@ -28,7 +28,7 @@ import {
   NOTIF_BORDER,
   NOTIF_FG,
   chromeSurface,
-  CHROME_SURFACE,
+  STATUSBAR_BG,
   WIDGET_SHADOW,
 } from "./theme";
 import { Codicon } from "./codiconView";
@@ -200,8 +200,11 @@ function RailButton({
   );
 }
 
-/** A column of rail buttons on one widget surface: the editor widget's
- background, border and shadow, as the hover bar wears them. */
+/** A column of rail buttons on the CANVAS's own colour (the band's,
+`--ptw-bg`), with the editor widget's border and shadow. The widget surface
+(`editorWidget.background`) is a step darker than the editor in many dark
+themes (Catppuccin: #181824 on #1e1e2d), which read as a hole beside the band
+(owner report, 2026-12-22); the border and shadow are what lift it. */
 function RailGroup({ children }: { children: ReactNode }) {
   return (
     <div
@@ -211,7 +214,7 @@ function RailGroup({ children }: { children: ReactNode }) {
         display: "flex",
         flexDirection: "column",
         padding: RAIL_GROUP_PAD,
-        background: CHROME_SURFACE,
+        background: STATUSBAR_BG,
         border: `1px solid ${CHROME_BORDER}`,
         borderRadius: CHROME_RADIUS,
         boxShadow: `0 0 3px ${WIDGET_SHADOW}`,
