@@ -21,11 +21,11 @@ Ramify would not exist without [Paperproof](https://github.com/Paper-Proof/paper
 by Anton Kovsharov, Evgenia Karunus and other contributors. We graciously build
 upon their parser for this project.
 
-Concretely: every tree Ramify draws starts from `BetterParser_Tree`'s output.
-Ramify calls it unchanged (a Lake dependency pinned to one commit, not a fork),
-mirrors its `ProofStep` / `GoalInfo` / `Hypothesis` structures in
-`web/src/paperproof.ts`, and reads its `tacticDependsOn` for which steps use
-which hypotheses. Everything Ramify adds sits beside that output, in extra data
+Concretely: every tree Ramify draws starts from Paperproof's `BetterParser_Tree`.
+Ramify used to require it as a Lake dependency; since 2026-12 an adapted copy
+lives in `lean/ProofTreeParse.lean` (MIT, see NOTICE). Its `ProofStep` /
+`GoalInfo` / `Hypothesis` structures are mirrored in `web/src/paperproof.ts`,
+and its `tacticDependsOn` says which steps use which hypotheses. Everything Ramify adds sits beside that output, in extra data
 keyed by each step's position.
 
 - **Using it in your own project?** See [INSTALL.md](INSTALL.md).
@@ -144,9 +144,10 @@ pushes. See [Distribution](#distribution).
 
 ## Toolchain
 
-Pinned to **Lean v4.35.0** (`lean/lean-toolchain`), with Mathlib at the matching
-tag and Paperproof pinned to an exact commit — never a floating `rev`, since
-upstream moved to the module system in 2026-07.
+Pinned to **Lean v4.37.1** (`lean/lean-toolchain`), with Mathlib at the matching
+tag. Paperproof is no longer a dependency (its parser is adapted into
+`lean/ProofTreeParse.lean`), so ProofWidgets is the only Lake requirement of
+the installable package.
 
 Mathlib is a dependency of the *harness* only, so its oleans land on `LEAN_PATH`
 and the CLI can elaborate `import Mathlib` fixtures. The widget itself needs

@@ -1,5 +1,5 @@
 import Lean
-import Services.BetterParser
+import ProofTreeParse
 import ProofTreeComments
 import ProofTreeRecover
 import ProofTreeBake
@@ -112,7 +112,7 @@ partial def collectNumberTokens (stx : Syntax) : Array FileWorker.LeanSemanticTo
   | .atom info val =>
 
     if val.length > 0 && val.front.isDigit && (info matches .original ..) then
-      #[{ stx, type := Lsp.SemanticTokenType.number }]
+      (FileWorker.LeanSemanticToken.ofSyntax? stx .number).toArray
     else #[]
   | .node _ _ args => args.flatMap collectNumberTokens
   | _ => #[]
@@ -121,8 +121,8 @@ partial def collectNumberTokens (stx : Syntax) : Array FileWorker.LeanSemanticTo
 -- what appears in a step's reference list are the same set of identifiers, by
 -- construction rather than by two matching guards.
 def collectConstIdentTokens (tree : InfoTree) : Array FileWorker.LeanSemanticToken :=
-  (constIdentNodes tree).toArray.map fun (stx, _) =>
-    { stx, type := Lsp.SemanticTokenType.function }
+  (constIdentNodes tree).toArray.filterMap fun (stx, _) =>
+    FileWorker.LeanSemanticToken.ofSyntax? stx .function
 
 def semanticTokensFor (fileMap : FileMap) (stx : Syntax) (tree : InfoTree)
     : Array FileWorker.AbsoluteLspSemanticToken :=
@@ -268,10 +268,10 @@ def HoverIndex.innermost (idx : HoverIndex) (p : Nat)
 
 /-- The printed type each goal id SHOULD have — the least-mvar'd print the
 parser saw — which `collectTaggedGoals` prefers among a goal's candidates. -/
-def wantedGoalTypes (allGoals : List Paperproof.Services.GoalInfo)
-    (steps : List Paperproof.Services.ProofStep) : Std.HashMap String String := Id.run do
+def wantedGoalTypes (allGoals : List ProofTree.Parse.GoalInfo)
+    (steps : List ProofTree.Parse.ProofStep) : Std.HashMap String String := Id.run do
   let mut out : Std.HashMap String String := {}
-  let offer (out : Std.HashMap String String) (g : Paperproof.Services.GoalInfo) :=
+  let offer (out : Std.HashMap String String) (g : ProofTree.Parse.GoalInfo) :=
     let key := g.id.name.toString
     match out[key]? with
     | some cur =>
@@ -342,7 +342,7 @@ structure EditHarvest where
 header with its three signature cuts, for one declaration's command syntax
 `stx` and info tree. `steps` are the harvested steps AFTER recovery. -/
 def harvestEdits (env : Environment) (fileMap : FileMap) (stx : Syntax)
-    (tree : InfoTree) (steps : List Paperproof.Services.ProofStep)
+    (tree : InfoTree) (steps : List ProofTree.Parse.ProofStep)
     (slots : Array TacticSlot) (calcChains : Array CalcChain) :
     IO EditHarvest := do
     let allTokens := semanticTokensFor fileMap stx tree

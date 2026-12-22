@@ -111,7 +111,7 @@ jobs:
           git commit -m "Lean $tag: toolchain, Mathlib and ProofWidgets"
           git push -u origin "$branch"
           {
-            echo "Moves Ramify to Lean \`$tag\`, with Mathlib \`$tag\` and the ProofWidgets that Mathlib pins (\`scripts/bump-toolchain.sh\`). Paperproof stays on its pinned commit; the playground's WebAssembly engine is not touched."
+            echo "Moves Ramify to Lean \`$tag\`, with Mathlib \`$tag\` and the ProofWidgets that Mathlib pins (\`scripts/bump-toolchain.sh\`). The playground's WebAssembly engine is not touched."
             echo
             if [ "$ok" = yes ]; then
               echo "**dist/ builds, Demo.lean elaborates and the tour's errors are only the deliberate ones** (\`scripts/check-dist.sh\`)."

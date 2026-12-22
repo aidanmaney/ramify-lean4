@@ -1,20 +1,7 @@
-# Lake package for the proof-tree harness: a self-owned wrapper around
-# paperproof's BetterParser that emits NDJSON for the web visualizer.
+# Lake package for the proof-tree harness: Ramify's own InfoTree parser
+# (ProofTreeParse, adapted from Paperproof) emitting NDJSON for the web visualizer.
 name = "ppharness"
 defaultTargets = ["ppharness"]
-
-# --- Paperproof's Lean library (contains `Services.BetterParser`) -------------
-# Pinned to an exact commit, NOT `main`: upstream's 2026-07 "switch to module
-# system" rewrite means a floating rev would silently pull sources our
-# pre-module imports can't share a build with. This rev's BetterParser structs
-# are field-for-field identical to upstream main (verified 2026-08), so the
-# web/src/paperproof.ts mirror is unaffected. The library is core-only — it
-# parses InfoTrees and needs no Mathlib to *build*.
-[[require]]
-name = "Paperproof"
-git = "https://github.com/Paper-Proof/paperproof.git"
-subDir = "lean"
-rev = "c85fb0b45ce9ebaaa4715c7d043aadda80306c46"
 
 # --- Mathlib --------------------------------------------------------------
 # Required only so Mathlib's oleans land on LEAN_PATH (via `lake env`): that is
@@ -28,7 +15,7 @@ rev = "c85fb0b45ce9ebaaa4715c7d043aadda80306c46"
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.35.0"
+rev = "v4.37.1"
 
 # --- Source-comment extraction shared by the CLI and the widget -------------
 # (file: ProofTreeComments.lean) Comments are parser trivia, absent from the
@@ -36,11 +23,17 @@ rev = "v4.35.0"
 [[lean_lib]]
 name = "ProofTreeComments"
 
+# --- The proof-step parser (file: ProofTreeParse.lean) -----------------------
+# The InfoTree walk that turns each tactic into a ProofStep, and the step data
+# both wires emit. Adapted from Paperproof's BetterParser (commit c85fb0b, MIT;
+# see the file's header and NOTICE), which Ramify used to require. Core-only.
+[[lean_lib]]
+name = "ProofTreeParse"
+
 # --- The supplemental parser (file: ProofTreeRecover.lean) -------------------
-# Recovers what the vendored BetterParser structurally cannot see (failed
-# tactics roll their info subtree back; term-mode proofs never make one).
-# The ONE module allowed to import Paperproof types — ProofTreeComments stays
-# plain `import Lean` — and both wires merge its output into the parse result.
+# Recovers what the step parser structurally cannot see (failed tactics roll
+# their info subtree back; term-mode proofs never make one). Both wires merge
+# its output into the parse result.
 [[lean_lib]]
 name = "ProofTreeRecover"
 
@@ -50,7 +43,7 @@ name = "ProofTreeRecover"
 # the RPC and the CLI call the same function. Core-only (no ProofWidgets),
 # which is what lets Ppharness import it.
 # --- Hover popups baked for a page with no server (file: ProofTreeBake.lean) --
-# Split out of the harvest so the playground's live engine (no Paperproof, no
+# Split out of the harvest so the playground's live engine (no step parser, no
 # `import Lean`) bakes goals the way the CLI wire does. The harvest imports it.
 [[lean_lib]]
 name = "ProofTreeBake"
@@ -97,7 +90,7 @@ supportInterpreter = true
 
 # --- The playground's live engine (file: PlaygroundLive.lean) -----------------
 # One tactic on one goal, by real Lean, in the bake's shape. Narrow imports (no
-# `import Lean`, no Paperproof) so it compiles to WebAssembly (scripts/wasm/);
+# `import Lean`, no step parser) so it compiles to WebAssembly (scripts/wasm/);
 # the baker imports it, so live and baked answers are one code path.
 [[lean_lib]]
 name = "PlaygroundLive"

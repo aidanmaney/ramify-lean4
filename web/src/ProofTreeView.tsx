@@ -116,7 +116,7 @@ import {
 } from "./narrate";
 import { collapseLabel, headerPrefix, type KeepSeg } from "./briefLabel";
 import { lineOffsets } from "./taggedText";
-import { ACCENT_TEXT, CASE_FILL, COMMENT_FILL, PROSE_FILL, EDIT_BG, EDIT_TEXT, HYP_LIT_STRONG_FILL, GHOST_TEXT_FILL, TURNSTILE_FILL, TARGET_WEIGHT, MUTED_FILL, NODE_STYLES, NODE_TEXT, SEQ_STROKE, SORRY_FILL, DANGER_FILL, STICKY_BG, STICKY_BORDER, STICKY_SHADOW, CHROME_BG, CHROME_UNDERLAY, CHROME_BORDER, CHROME_INK, CHROME_FONT, CHROME_RADIUS, DIM_OPACITY, TOKEN_VARS, ensurePaletteStyle, observeThemeChange, resolveThemeKind, Z, CHIP_SHADOW, FAINT_OPACITY, PREVIEW_OPACITY, STUB_OPACITY, WASH_OPACITY, TREE_INK_SW_BOLD, TREE_INK_SW, LINK_STROKE_TACTIC, FOCUS_INK, CLOSED_FILL, LIGHTBULB_INK, LIGHTBULB_AUTOFIX_INK } from "./theme";
+import { ACCENT_TEXT, CASE_FILL, COMMENT_FILL, PROSE_FILL, EDIT_BG, EDIT_TEXT, HYP_LIT_STRONG_FILL, GHOST_TEXT_FILL, TURNSTILE_FILL, TARGET_WEIGHT, MUTED_FILL, NODE_STYLES, NODE_TEXT, SEQ_STROKE, SORRY_FILL, DANGER_FILL, STICKY_BG, STICKY_BORDER, STICKY_SHADOW, CHROME_BG, chromeSurface, CHROME_BORDER, CHROME_INK, CHROME_FONT, CHROME_RADIUS, DIM_OPACITY, TOKEN_VARS, ensurePaletteStyle, observeThemeChange, resolveThemeKind, Z, CHIP_SHADOW, FAINT_OPACITY, PREVIEW_OPACITY, STUB_OPACITY, WASH_OPACITY, TREE_INK_SW_BOLD, TREE_INK_SW, LINK_STROKE_TACTIC, FOCUS_INK, CLOSED_FILL, LIGHTBULB_INK, LIGHTBULB_AUTOFIX_INK } from "./theme";
 import { HypBlock } from "./hypBlock";
 import { daggerHtml, daggerSvg } from "./dagger";
 import { COMPACT_LEFT, type FollowAnim, MARGIN, ARRIVAL_TOP, IN_VIEW_PAD, IN_VIEW_TOP, animateScroll, cancelFollow, cfStubNodeId, clampScroll, clampZoom, inViewScroll, nodeBoxFill, nodeRx } from "./scrollHelpers";
@@ -159,6 +159,7 @@ import { NodeEditor, type Editing } from "./nodeEditor";
 import { DiagPopover } from "./diagPopover";
 import { ProposalPill, type Proposal } from "./proposalPill";
 import { ArmPill } from "./armPill";
+import { OverlayInk, DashedSegment } from "./overlayInk";
 import { type Anchor, EMPTY_IDS, TOAST_MS, CHORD_MS, TOAST_ACTION_MS, errMessage, TRACE_ASK_FAILED, clipLine, CARD_PAD, CHIP_W_SORRY, addChipWidth, chipLaneXs, CHIP_W_STEP, CLOSE_RHS, SCROLLING_CSS, SCROLL_SETTLE_MS, HINT_CSS, PILL_FONT_PX, FOLLOW_TOP_FRAC, GLOBAL_DEBOUNCE_MS, globalNameCache, cachedGlobals, NUB_SLACK, FLOATER_H, HDR_REST_H, HDR_BTN_W, HDR_BTN_RIGHT, HDR_BTN_LANE, HDR_PAD_X, HDR_FADE, RAIL_CLEAR, ORIGIN_CHANNEL } from "./viewConstants";
 
 
@@ -4890,71 +4891,58 @@ export default function ProofTreeView({
 
   const seamEl: ReactNode =
     seamX === null ? null : (
-      <g>
-        <line
-          x1={seamX}
-          y1={0}
-          x2={seamX}
-          y2={extent.height}
-          stroke={
-            seamDrag ? SEQ_STROKE : CHROME_BORDER
-          }
-          strokeWidth={1}
-          pointerEvents="none"
+      <>
+        <div
+          style={{
+            position: "absolute",
+            left: seamX - 0.5,
+            top: 0,
+            width: 1,
+            height: extent.height,
+            background: seamDrag ? SEQ_STROKE : CHROME_BORDER,
+            pointerEvents: "none",
+          }}
         />
-        <rect
-          x={seamX - 4}
-          y={0}
-          width={8}
-          height={extent.height}
-          fill="transparent"
-          style={{ cursor: "col-resize" }}
+        <div
+          title="Drag to set the reflow width — how many columns the goal boxes wrap at"
+          style={{
+            position: "absolute",
+            left: seamX - 4,
+            top: 0,
+            width: 8,
+            height: extent.height,
+            cursor: "col-resize",
+            pointerEvents: "auto",
+          }}
           onMouseDown={startSeamDrag}
           onClick={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}
-        >
-          <title>
-            Drag to set the reflow width — how many columns the goal boxes wrap
-            at
-          </title>
-        </rect>
+        />
         {seamDrag && (
-          <g
-            transform={`translate(${seamX + 6},${seamDrag.y})`}
-            pointerEvents="none"
+          <div
+            style={{
+              position: "absolute",
+              left: seamX + 6,
+              top: seamDrag.y - 9,
+              width: 54,
+              height: 18,
+              boxSizing: "border-box",
+              borderRadius: CHROME_RADIUS,
+              background: chromeSurface(CHROME_BG),
+              border: `1px solid ${CHROME_BORDER}`,
+              fontFamily: CHROME_FONT,
+              fontSize: 11,
+              lineHeight: "16px",
+              textAlign: "center",
+              color: CHROME_INK,
+              fontVariantNumeric: "tabular-nums",
+              pointerEvents: "none",
+            }}
           >
-            <rect
-              x={0}
-              y={-9}
-              width={54}
-              height={18}
-              rx={CHROME_RADIUS}
-              fill={CHROME_UNDERLAY}
-            />
-            <rect
-              x={0}
-              y={-9}
-              width={54}
-              height={18}
-              rx={CHROME_RADIUS}
-              fill={CHROME_BG}
-              stroke={CHROME_BORDER}
-            />
-            <text
-              x={27}
-              y={0}
-              dy="0.32em"
-              textAnchor="middle"
-              fontFamily={CHROME_FONT}
-              fontSize={11}
-              fill={CHROME_INK}
-              style={{ fontVariantNumeric: "tabular-nums" }}
-            >
-              {`${seamDrag.cols} col`}
-            </text>
-          </g>
+            {`${seamDrag.cols} col`}
+          </div>
         )}
-      </g>
+      </>
     );
 
   let selectionPillEl: ReactNode = null;
@@ -5293,68 +5281,65 @@ export default function ProofTreeView({
         measureText(label, NODE_FONT_PX) + 2 * NODE_PAD,
       );
       const nodeId = pn.data.id;
+      const stubTitle =
+        `Being written in the buffer (line ${cfStub.line + 1}) — the tree holds a sorry here until it elaborates` +
+        (cfEditable ? "\n· double-click to edit that line here" : "");
       cfStubEl = (
-        <g
+        <div
+          title={stubTitle}
           onClick={(e) => e.stopPropagation()}
           onDoubleClick={(e) => {
             e.stopPropagation();
             if (cfEditable) editCfStub(nodeId);
           }}
-          style={cfEditable ? { cursor: "text" } : undefined}
+          style={{
+            position: "absolute",
+            left: pn.x - pn.data.w / 2,
+            top: boxTop,
+            width: w,
+            height: pn.data.h,
+            pointerEvents: "auto",
+            cursor: cfEditable ? "text" : undefined,
+          }}
         >
-          <rect
-            x={pn.x - pn.data.w / 2}
-            y={boxTop}
+          <svg
             width={w}
             height={pn.data.h}
-            rx={nodeRx("tactic")}
-            fill="var(--ptw-surface)"
-            stroke={SEQ_STROKE}
-            strokeWidth={TREE_INK_SW_BOLD}
-            strokeDasharray="4 3"
+            overflow="visible"
+            style={{ position: "absolute", left: 0, top: 0 }}
           >
-            <title>
-              {`Being written in the buffer (line ${cfStub.line + 1}) — the tree holds a sorry here until it elaborates` +
-                (cfEditable ? "\n· double-click to edit that line here" : "")}
-            </title>
-          </rect>
-          {cfTagged ? (
-            <foreignObject
-              x={pn.x - pn.data.w / 2 + NODE_PAD}
-              y={boxTop + pn.data.h / 2 - LINE_H / 2}
-              width={w - 2 * NODE_PAD}
-              height={LINE_H}
-              style={{ overflow: "visible" }}
-            >
-              <div
-                style={{
-                  fontFamily: getCodeFontFamily(),
-                  fontSize: NODE_FONT_PX,
-                  lineHeight: `${LINE_H}px`,
-                  letterSpacing: 0,
-                  whiteSpace: "pre",
-                  color: NODE_TEXT,
-                }}
-              >
-                {cfTagged}
-              </div>
-            </foreignObject>
-          ) : (
-            <text
-              x={pn.x - pn.data.w / 2 + NODE_PAD}
-              y={boxTop + pn.data.h / 2}
-              dominantBaseline="central"
-              fontSize={NODE_FONT_PX}
-              fontFamily={getCodeFontFamily()}
-              fill="var(--ptw-fg)"
-              xmlSpace="preserve"
-              style={{ letterSpacing: 0 }}
-              opacity={empty ? 0.5 : 1}
-            >
-              {label}
-            </text>
-          )}
-        </g>
+            <rect
+              x={0}
+              y={0}
+              width={w}
+              height={pn.data.h}
+              rx={nodeRx("tactic")}
+              fill="var(--ptw-surface)"
+              stroke={SEQ_STROKE}
+              strokeWidth={TREE_INK_SW_BOLD}
+              strokeDasharray="4 3"
+            />
+          </svg>
+          <div
+            style={{
+              position: "absolute",
+              left: NODE_PAD,
+              top: pn.data.h / 2 - LINE_H / 2,
+              width: w - 2 * NODE_PAD,
+              height: LINE_H,
+              fontFamily: getCodeFontFamily(),
+              fontSize: NODE_FONT_PX,
+              lineHeight: `${LINE_H}px`,
+              letterSpacing: 0,
+              whiteSpace: "pre",
+              textAlign: "left",
+              color: cfTagged ? NODE_TEXT : "var(--ptw-fg)",
+              opacity: empty ? 0.5 : 1,
+            }}
+          >
+            {cfTagged ?? label}
+          </div>
+        </div>
       );
     }
   }
@@ -5365,16 +5350,17 @@ export default function ProofTreeView({
     if (pn) {
       const boxBottom = pn.y + (bandTopH(pn.data) - pn.data.h) / 2 + pn.data.h;
       flagPromptEl = (
-        <foreignObject
-          x={pn.x - pn.data.w / 2}
-          y={boxBottom + 6}
-          width={340}
-          height={34}
-        >
           <div
             data-ptw-edit=""
             onClick={(e) => e.stopPropagation()}
-            style={{ width: "100%", height: "100%" }}
+            style={{
+              position: "absolute",
+              left: pn.x - pn.data.w / 2,
+              top: boxBottom + 6,
+              width: 340,
+              height: 34,
+              pointerEvents: "auto",
+            }}
           >
             <textarea
               autoFocus
@@ -5417,7 +5403,6 @@ export default function ProofTreeView({
               }}
             />
           </div>
-        </foreignObject>
       );
     }
   }
@@ -6270,8 +6255,8 @@ export default function ProofTreeView({
             SVG underneath; the NODES as HTML elements above it, one
             absolutely placed element per node (its ink still SVG for now, in
             a 1px svg that paints past its own box); and the OVERLAYS (pills,
-            marquee, editor, popovers) in a top SVG whose root takes no
-            pointer events, so only what it paints is hit. The links SVG is
+            marquee, editor, popovers) in a top HTML layer that takes no
+            pointer events, so only what each overlay asks for is hit. The links SVG is
             the frame's FIRST svg: the marquee and the seam map client
             coordinates through it. One scale, `zoom`, for all three. */}
         <div
@@ -8132,33 +8117,6 @@ export default function ProofTreeView({
                     </g>
                   )}
 
-                  {diagSev !== null && !hideForEdit &&
-                    (() => {
-                      // VS Code's own mark: a squiggle (error, warning) or the
-                      // hint's dots (a lint) under the text the message is
-                      // about — the box's LAST line (a tactic's label, a
-                      // goal's target), in its bottom padding, so it reserves
-                      // and measures nothing. Hovering it shows the messages,
-                      // as the editor's hover does.
-                      const last = lines[lines.length - 1];
-                      const indent = last?.indent ?? 0;
-                      const sx = -w / 2 + NODE_PAD + indent;
-                      const sw = Math.min(
-                        w - 2 * NODE_PAD - indent,
-                        measureText(last?.text ?? "", NODE_FONT_PX),
-                      );
-                      const sy = boxTop + h - NODE_PAD_Y - 1;
-                      return (
-                        <DiagMark
-                          sev={diagSev}
-                          squiggle={{ x: sx, y: sy, width: sw }}
-                          onEnter={() => setHoverDiag(id)}
-                          onLeave={() =>
-                            setHoverDiag((cur) => (cur === id ? null : cur))
-                          }
-                        />
-                      );
-                    })()}
 
                   {hyps && hyps.length > 0 && !hideForEdit && (
                     <HypBlock
@@ -8486,6 +8444,35 @@ export default function ProofTreeView({
                     }}
                   >
                   <g>
+                  {/* (The squiggle too: its hover target lies over the
+                      label's last line, which is HTML above the first svg.) */}
+                  {diagSev !== null && !hideForEdit &&
+                    (() => {
+                      // VS Code's own mark: a squiggle (error, warning) or the
+                      // hint's dots (a lint) under the text the message is
+                      // about — the box's LAST line (a tactic's label, a
+                      // goal's target), in its bottom padding, so it reserves
+                      // and measures nothing. Hovering it shows the messages,
+                      // as the editor's hover does.
+                      const last = lines[lines.length - 1];
+                      const indent = last?.indent ?? 0;
+                      const sx = -w / 2 + NODE_PAD + indent;
+                      const sw = Math.min(
+                        w - 2 * NODE_PAD - indent,
+                        measureText(last?.text ?? "", NODE_FONT_PX),
+                      );
+                      const sy = boxTop + h - NODE_PAD_Y - 1;
+                      return (
+                        <DiagMark
+                          sev={diagSev}
+                          squiggle={{ x: sx, y: sy, width: sw }}
+                          onEnter={() => setHoverDiag(id)}
+                          onLeave={() =>
+                            setHoverDiag((cur) => (cur === id ? null : cur))
+                          }
+                        />
+                      );
+                    })()}
                   {/* (The corner sits in the OVER-text svg: the label and
                       context blocks are HTML above the first svg and span the
                       box's width, so a hit rect under them took no pointer.) */}
@@ -9020,20 +9007,27 @@ export default function ProofTreeView({
               );
             })}
         </div>
-        <svg
-          width={svgW * zoom}
-          height={svgH * zoom}
-          viewBox={`0 0 ${svgW} ${svgH}`}
+        <div
+          data-ptw-overlays=""
           style={{
             position: "absolute",
             left: 0,
             top: 0,
+            width: svgW,
+            height: svgH,
+            transform: zoom === 1 ? undefined : `scale(${zoom})`,
+            transformOrigin: "0 0",
             pointerEvents: "none",
           }}
         >
-          <g
-            transform={`translate(${MARGIN.left + PAD_X},${MARGIN.top + PAD_Y})`}
-            style={{ pointerEvents: "auto" }}
+          <div
+            style={{
+              position: "absolute",
+              left: MARGIN.left + PAD_X,
+              top: MARGIN.top + PAD_Y,
+              width: 0,
+              height: 0,
+            }}
           >
 
             {/* B2 — THE PROVENANCE CONNECTOR. Drawn ABOVE every node so it
@@ -9056,26 +9050,27 @@ export default function ProofTreeView({
                 const y1 = bTop + tn.data.h / 2;
                 const ex = Math.min(x0, bLeft) - ORIGIN_CHANNEL;
                 return (
-                  <g style={{ pointerEvents: "none" }}>
-                    <path
-                      fill="none"
-                      stroke="var(--ptw-comment)"
-                      strokeWidth={1}
-                      strokeDasharray="3 3"
-                      opacity={PREVIEW_OPACITY}
-                      d={`M${x0},${y0} H${ex} V${y1} H${bLeft}`}
+                  <div style={{ opacity: PREVIEW_OPACITY }}>
+                    <DashedSegment x0={x0} y0={y0} x1={ex} y1={y0} color="var(--ptw-comment)" dash={3} gap={3} />
+                    <DashedSegment x0={ex} y0={y0} x1={ex} y1={y1} color="var(--ptw-comment)" dash={3} gap={3} />
+                    <DashedSegment x0={ex} y0={y1} x1={bLeft} y1={y1} color="var(--ptw-comment)" dash={3} gap={3} />
+                    <div
+                      style={{
+                        position: "absolute",
+                        left: x0 - 1.8,
+                        top: y0 - 1.8,
+                        width: 3.6,
+                        height: 3.6,
+                        borderRadius: "50%",
+                        background: "var(--ptw-comment)",
+                      }}
                     />
-                    <circle
-                      cx={x0}
-                      cy={y0}
-                      r={1.8}
-                      fill="var(--ptw-comment)"
-                    />
-                  </g>
+                  </div>
                 );
               })()}
 
             {arming && (
+              <OverlayInk>
               <ArmPill
                 arming={arming}
                 armExtent={armExtent}
@@ -9084,6 +9079,7 @@ export default function ProofTreeView({
                 commitDelete={commitDelete}
                 setArming={setArming}
               />
+              </OverlayInk>
             )}
 
             {/* D1 — THE PROPOSAL PILL. The armed delete's pill, in the same
@@ -9094,6 +9090,7 @@ export default function ProofTreeView({
                 how much shorter the proof gets and `✓ elaborates`, or `✗`
                 with the first error's first line. */}
             {proposal && (
+              <OverlayInk>
               <ProposalPill
                 proposal={proposal}
                 placed={placed}
@@ -9101,26 +9098,43 @@ export default function ProofTreeView({
                 onApplyRewrite={onApplyRewrite}
                 setProposal={setProposal}
               />
+              </OverlayInk>
             )}
 
             {seamEl}
 
             {marquee && (
-              <rect
-                x={Math.min(marquee.x0, marquee.x1)}
-                y={Math.min(marquee.y0, marquee.y1)}
-                width={Math.abs(marquee.x1 - marquee.x0)}
-                height={Math.abs(marquee.y1 - marquee.y0)}
-                fill={SEQ_STROKE}
-                fillOpacity={WASH_OPACITY}
-                stroke={SEQ_STROKE}
-                strokeWidth={1}
-                strokeDasharray="4 3"
-                pointerEvents="none"
-              />
+              <div
+                style={{
+                  position: "absolute",
+                  left: Math.min(marquee.x0, marquee.x1) - 0.5,
+                  top: Math.min(marquee.y0, marquee.y1) - 0.5,
+                  width: Math.abs(marquee.x1 - marquee.x0) + 1,
+                  height: Math.abs(marquee.y1 - marquee.y0) + 1,
+                  pointerEvents: "none",
+                  backgroundImage: [
+                    `repeating-linear-gradient(to right, ${SEQ_STROKE} 0 4px, transparent 4px 7px)`,
+                    `repeating-linear-gradient(to right, ${SEQ_STROKE} 0 4px, transparent 4px 7px)`,
+                    `repeating-linear-gradient(to bottom, ${SEQ_STROKE} 0 4px, transparent 4px 7px)`,
+                    `repeating-linear-gradient(to bottom, ${SEQ_STROKE} 0 4px, transparent 4px 7px)`,
+                  ].join(", "),
+                  backgroundSize: "100% 1px, 100% 1px, 1px 100%, 1px 100%",
+                  backgroundPosition: "0 0, 0 100%, 0 0, 100% 0",
+                  backgroundRepeat: "no-repeat",
+                }}
+              >
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0.5,
+                    background: SEQ_STROKE,
+                    opacity: WASH_OPACITY,
+                  }}
+                />
+              </div>
             )}
 
-            {selectionPillEl}
+            {selectionPillEl && <OverlayInk>{selectionPillEl}</OverlayInk>}
             {flagPromptEl}
             {cfStubEl}
 
@@ -9158,8 +9172,8 @@ export default function ProofTreeView({
                 clipboardFallback={clipboardFallback}
               />
             )}
-          </g>
-        </svg>
+          </div>
+        </div>
         </div>
       </div>
       {/* THE IN-PAGE TOOLTIP, above every floater (tip.tsx). */}

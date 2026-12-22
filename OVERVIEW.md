@@ -93,8 +93,9 @@ One rule keeps the split honest: `proofToTree.ts`, `layout.ts` and
 When Lean elaborates a file it produces an `InfoTree`: a trace that records,
 for each tactic, the goals before and after it and the metavariable context
 needed to print them. Both pipelines read proofs out of that trace through an
-upstream dependency, **Paperproof** — pinned to an exact commit (forking it is allowed as of 2026-09-09 where post-processing runs out) —
-whose `BetterParser_Tree` turns an `InfoTree` into a list of proof steps.
+step parser adapted from **Paperproof**'s `BetterParser_Tree` (a pinned dependency
+until 2026-12; now `lean/ProofTreeParse.lean`, MIT, see NOTICE), which turns an
+`InfoTree` into a list of proof steps.
 
 - `lean/Ppharness.lean` + `Main.lean` — the CLI. It elaborates a file to
   completion with `IO.processCommands` and prints one NDJSON line per proof.
@@ -112,7 +113,7 @@ confines the risk of a Lean version bump to a small surface.
 
 ### 3.2 What post-processing adds
 
-`lean/ProofTreeComments.lean` (imports only `Lean`, no Paperproof types) is a
+`lean/ProofTreeComments.lean` (imports only `Lean`, not the step parser's types) is a
 shared toolkit used by both pipelines. It re-lexes the proof's source text and
 walks its syntax to recover things the `InfoTree` cannot tell you:
 
@@ -211,7 +212,8 @@ re-test, not something to obey forever.
 
 ## 4. The wire format
 
-Paperproof's `ProofStep` / `GoalInfo` / `Hypothesis` structures are mirrored
+The step parser's `ProofStep` / `GoalInfo` / `Hypothesis` structures (Paperproof's
+shapes, kept field for field in `lean/ProofTreeParse.lean`) are mirrored
 field-for-field in `web/src/paperproof.ts`; changing one side means changing
 the other. Two constraints shape everything built on top:
 
