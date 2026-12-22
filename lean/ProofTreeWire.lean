@@ -95,6 +95,14 @@ structure Payload where
   steps : Array Step
   deriving ToJson
 
+/-- A built payload and the two lookups the sidecar fold needs: a step id by
+the `position.start` every per-step sidecar is keyed on (the FIRST step at
+that start), and a `g` id by the goal id a sidecar spells. -/
+structure Built where
+  payload : Payload
+  stepAt  : Std.HashMap (Nat × Nat) String
+  goalAt  : Std.HashMap String String
+
 private def posLt (a b : Lsp.Position) : Bool :=
   a.line < b.line || (a.line == b.line && a.character < b.character)
 
@@ -107,7 +115,7 @@ private def nonEmpty {α} (xs : Array α) : Option (Array α) :=
 and recovered `Result`, and the sidecars v2 folds in. -/
 def build (r : Result) (branches : Array BranchInfo) (origins : Array HypOrigin)
     (recovered : Array Recover.RecoveredStep) (slots : Array TacticSlot)
-    (declRange : Option Lsp.Range) (name? : Option Name) : Payload := Id.run do
+    (declRange : Option Lsp.Range) (name? : Option Name) : Built := Id.run do
   -- Steps in source order; ties keep the parser's order.
   let indexed := r.steps.toArray.mapIdx fun i s => (i, s)
   let ordered := indexed.qsort (fun (i, a) (j, b) =>
@@ -143,6 +151,9 @@ def build (r : Result) (branches : Array BranchInfo) (origins : Array HypOrigin)
   for g in r.allGoals.toList do
     (goalIdx, goalPrint) := offer goalIdx goalPrint g
   let goalId (g : GoalInfo) : String := s!"g{goalIdx.getD g.id.name 0}"
+  -- The goal ids the sidecars spell (`_uniq.402`, recovery's `goal_42_9`).
+  let goalAt : Std.HashMap String String := goalIdx.fold (init := {})
+    fun m n k => m.insert n.toString s!"g{k}"
   -- Hypotheses: one entry per (variable, print).
   let mut hyps : Array Hyp := #[]
   let mut hypAt : Std.HashMap (String × String × Option String × String × String) Nat := {}
@@ -191,8 +202,7 @@ def build (r : Result) (branches : Array BranchInfo) (origins : Array HypOrigin)
           tag := if a.tag.isEmpty then none else some a.tag
           binders := nonEmpty a.binders
           pattern := a.pattern
-          goal := a.goalId.bind fun gid =>
-            (goalIdx[gid.toName]?).map (s!"g{·}") } }
+          goal := a.goalId.bind (goalAt[·]?) } }
     out := out.push {
       id := stepId i, «on» := goalId s.goalBefore
       kind := if owns then kindAt p.start else "tactic"
@@ -203,11 +213,13 @@ def build (r : Result) (branches : Array BranchInfo) (origins : Array HypOrigin)
       spawns := nonEmpty (s.spawnedGoals.toArray.map goalId)
       reads := nonEmpty reads
       split }
-  return {
+  let stepAt : Std.HashMap (Nat × Nat) String :=
+    ownerAt.fold (init := {}) fun m p i => m.insert p (stepId i)
+  return { stepAt, goalAt, payload := {
     decl := {
       name := name?.map (·.toString)
       span := declRange.map fun d => pt d.start ++ pt d.end }
-    hyps, goals, steps := out }
+    hyps, goals, steps := out } }
 
 /-- Derived `ToJson` writes `null` for an absent `Option`; v2 leaves the key
 out, so an absent fact costs nothing on the wire. -/
@@ -218,5 +230,168 @@ partial def dropNulls : Json → Json
   | j => j
 
 def Payload.json (p : Payload) : Json := dropNulls (toJson p)
+
+/-! ## The sidecars
+
+`fold` moves every plain-data sidecar of a finished v1 record into the payload
+`build` made, by what it is ABOUT rather than by a position key:
+
+* about a STEP (keyed by `position.start`) → a field of that step: `lemmas`
+  (B3), `trace` (B4), `edit` (the tight edit and its tokens), `ledger` (Part
+  E's rows, each row's goal as a `g` id), `calc` (the calc chain);
+* about a GOAL (keyed by goal id) → a field of that goal: `calc` (the calc
+  relation menu), `holes`;
+* about a HYPOTHESIS → `usedBy` on it (D1's `haveUses`, its readers as step
+  ids);
+* about the DECLARATION or its source text → `decl`: `open` (the empty
+  `:= by` block, its goal as a `g` id), `header`, and the positional lists a
+  view attributes for itself — `comments`, `slots`, `lints`, `diagnostics`.
+
+Positions become `[line, character]`. Nothing is dropped silently: an entry
+whose key names no step or goal lands in `decl.unplaced` under its sidecar's
+name, and a sidecar this fold does not know lands in `decl.other`. The only
+groups left out are the widget's RICH text (`taggedGoals`, `tokenInfos`, the
+`hovers` table their tags index), which v2 means to serve by request. -/
+
+/-- `{line, character}` → `[line, character]`, everywhere inside a value. -/
+partial def compactPos : Json → Json
+  | j@(.obj kvs) =>
+    let kv := kvs.toArray
+    match kv.size, j.getObjValAs? Nat "line", j.getObjValAs? Nat "character" with
+    | 2, .ok l, .ok c => .arr #[toJson l, toJson c]
+    | _, _, _ => Json.mkObj (kv.toList.map fun (k, v) => (k, compactPos v))
+  | .arr xs => .arr (xs.map compactPos)
+  | j => j
+
+private def posOf? (j : Json) (key : String) : Option (Nat × Nat) :=
+  match j.getObjVal? key with
+  | .ok p => match p.getObjValAs? Nat "line", p.getObjValAs? Nat "character" with
+    | .ok l, .ok c => some (l, c)
+    | _, _ => none
+  | .error _ => none
+
+private def without (j : Json) (keys : List String) : Json :=
+  match j with
+  | .obj kvs => Json.mkObj <| kvs.toArray.toList.filter (!keys.contains ·.1)
+  | j => j
+
+private def arrOf (j : Json) (key : String) : Array Json :=
+  match j.getObjVal? key with
+  | .ok (.arr xs) => xs
+  | _ => #[]
+
+private def idx? (id : String) : Option Nat := (id.drop 1).toNat?
+
+/-- The record fields `build` already said, and the rich groups left out. -/
+private def consumed : List String :=
+  ["steps", "allGoals", "hypOrigins", "branches", "recovered", "declRange",
+   "taggedGoals", "tokenInfos", "hovers"]
+
+/-- Fold the v1 record's sidecars into the payload (see above). -/
+def fold (b : Built) (proof : Json) : Json := Id.run do
+  let base := b.payload.json
+  let mut steps := arrOf base "steps"
+  let mut goals := arrOf base "goals"
+  let mut hyps := arrOf base "hyps"
+  let mut decl := base.getObjValD "decl"
+  let mut unplaced : Array (String × Array Json) := #[]
+  let mut other : Array (String × Json) := #[]
+  let mut header : Array (String × Json) := #[]
+  let stepOf (e : Json) (key : String) : Option Nat :=
+    (posOf? e key).bind (b.stepAt[·]?) |>.bind idx?
+  let goalOf (e : Json) (key : String) : Option String :=
+    match e.getObjValAs? String key with
+    | .ok g => b.goalAt[g]?
+    | .error _ => none
+  let some (.obj fields) := (some proof : Option Json) | return base
+  for (key, val) in fields.toArray do
+    if consumed.contains key then continue
+    let entries := match val with | .arr xs => xs | _ => #[]
+    let mut lost : Array Json := #[]
+    match key with
+    | "lemmaRefs" =>
+      for e in entries do
+        match stepOf e "stepStart" with
+        | some i =>
+          let prev := arrOf steps[i]! "lemmas"
+          steps := steps.set! i (steps[i]!.setObjVal! "lemmas"
+            (.arr (prev.push (compactPos (without e ["stepStart"])))))
+        | none => lost := lost.push e
+    | "automationTraces" | "tacticEdits" | "termLedgers" | "calcChains" =>
+      let (field, at_) := match key with
+        | "automationTraces" => ("trace", "stepStart")
+        | "tacticEdits" => ("edit", "stepStart")
+        | "termLedgers" => ("ledger", "tacticStart")
+        | _ => ("calc", "tacticStart")
+      for e in entries do
+        let mut v := without e [at_]
+        let mut ok := true
+        if key == "termLedgers" then
+          let rows := (arrOf e "rows").map fun r => (r, goalOf r "goalId")
+          ok := rows.all (·.2.isSome)
+          v := v.setObjVal! "rows" (.arr (rows.map fun (r, g) =>
+            (without r ["goalId"]).setObjVal! "goal" (toJson g)))
+        match stepOf e at_, ok with
+        | some i, true =>
+          if (steps[i]!.getObjVal? field).isOk then lost := lost.push e
+          else steps := steps.set! i (steps[i]!.setObjVal! field (compactPos v))
+        | _, _ => lost := lost.push e
+    | "calcRelations" | "holes" =>
+      for e in entries do
+        match (goalOf e "goalId").bind idx? with
+        | some k =>
+          let mut v := without e ["goalId"]
+          if key == "holes" then
+            if let some i := stepOf e "ownerStart" then
+              v := (without v ["ownerStart"]).setObjVal! "owner" (toJson s!"s{i}")
+            let prev := arrOf goals[k]! "holes"
+            goals := goals.set! k (goals[k]!.setObjVal! "holes"
+              (.arr (prev.push (compactPos v))))
+          else if (goals[k]!.getObjVal? "calc").isOk then lost := lost.push e
+          else goals := goals.set! k (goals[k]!.setObjVal! "calc" (compactPos v))
+        | none => lost := lost.push e
+    | "haveUses" =>
+      for e in entries do
+        let name := (e.getObjValAs? String "name").toOption.getD ""
+        let users := (arrOf e "users").map fun u =>
+          (posOf? (Json.mkObj [("p", u)]) "p").bind (b.stepAt[·]?)
+        let hit := (stepOf e "stepStart").bind fun i =>
+          hyps.findIdx? fun h =>
+            (h.getObjValAs? String "from").toOption == some s!"s{i}"
+              && (h.getObjValAs? String "name").toOption == some name
+              && !(h.getObjVal? "of").isOk
+        match hit, users.all (·.isSome) with
+        | some h, true =>
+          if (hyps[h]!.getObjVal? "usedBy").isOk then lost := lost.push e
+          else hyps := hyps.set! h (hyps[h]!.setObjVal! "usedBy"
+            (toJson (users.filterMap id)))
+        | _, _ => lost := lost.push e
+    | "openBlock" =>
+      match (val.getObjVal? "goal").toOption.bind (goalOf · "id") with
+      | some g =>
+        decl := decl.setObjVal! "open"
+          (compactPos ((without val ["goal"]).setObjVal! "goal" (toJson g)))
+      | none => lost := lost.push val
+    | "comments" | "lints" | "diagnostics" =>
+      unless entries.isEmpty do decl := decl.setObjVal! key (compactPos val)
+    | "deleteSlots" =>
+      unless entries.isEmpty do decl := decl.setObjVal! "slots" (compactPos val)
+    | "declHeader" => header := header.push ("text", val)
+    | "declHeaderTokens" => header := header.push ("tokens", compactPos val)
+    | "declHeaderStart" => header := header.push ("start", compactPos val)
+    | "declHeaderNameStop" => header := header.push ("nameStop", compactPos val)
+    | "declHeaderSigStop" => header := header.push ("sigStop", compactPos val)
+    | "declHeaderBodyStop" => header := header.push ("bodyStop", compactPos val)
+    | _ =>
+      unless val matches .null || entries.isEmpty && val matches .arr _ do
+        other := other.push (key, val)
+    unless lost.isEmpty do unplaced := unplaced.push (key, lost)
+  unless header.isEmpty do decl := decl.setObjVal! "header" (Json.mkObj header.toList)
+  unless unplaced.isEmpty do
+    decl := decl.setObjVal! "unplaced"
+      (Json.mkObj (unplaced.toList.map fun (k, v) => (k, Json.arr v)))
+  unless other.isEmpty do decl := decl.setObjVal! "other" (Json.mkObj other.toList)
+  return base |>.setObjVal! "decl" decl |>.setObjVal! "hyps" (.arr hyps)
+    |>.setObjVal! "goals" (.arr goals) |>.setObjVal! "steps" (.arr steps)
 
 end ProofTree.Wire
