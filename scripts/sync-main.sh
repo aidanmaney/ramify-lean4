@@ -87,8 +87,11 @@ manifest=(
   ext/ramify/CHANGELOG.md
   ext/ramify/extension.js
   ext/ramify/package.json
+  ext/ramify/settingWrites.js
+  lean/ProofTreeParse.lean
   lean/ProofTreeComments.lean
   lean/ProofTreeRecover.lean
+  lean/ProofTreeBake.lean
   lean/ProofTreeHarvest.lean
   lean/Ramify.lean
   web/dist/proofTreeWidget.js
@@ -105,6 +108,33 @@ cat_src()  { if [ -n "$src" ]; then git show "$src:$1"; else cat "$root/$1"; fi;
 cat_main() { git show "origin/main:$1"; }
 
 in_list() { local x=$1; shift; local y; for y in "$@"; do [ "$x" = "$y" ] && return 0; done; return 1; }
+
+# ---- the manifest must cover what the package builds and the extension loads.
+# A new module in dist/lakefile.toml (a `lean_lib` with srcDir "../lean") or a
+# new `require("./x")` in extension.js is easy to forget here, and the install
+# branch then fails to build or to package. Refuse instead.
+needed=()
+while IFS= read -r lib; do
+  [ -n "$lib" ] && needed+=("lean/$lib.lean")
+done < <(cat_src dist/lakefile.toml | awk '
+  /^\[\[lean_lib\]\]/ { name=""; next }
+  /^name *=/ { gsub(/.*= *"|".*/, ""); name=$0; next }
+  /^srcDir *= *"\.\.\/lean"/ { if (name != "") print name }')
+while IFS= read -r mod; do
+  [ -n "$mod" ] && needed+=("ext/ramify/$mod.js")
+done < <(cat_src ext/ramify/extension.js | sed -n 's/.*require("\.\/\([^"]*\)").*/\1/p')
+uncovered=()
+for f in "${needed[@]}"; do
+  found=0
+  for e in "${manifest[@]}"; do [ "$(src_of "$e")" = "$f" ] && { found=1; break; }; done
+  [ "$found" -eq 1 ] || uncovered+=("$f")
+done
+if [ "${#uncovered[@]}" -gt 0 ]; then
+  echo "the manifest in scripts/sync-main.sh misses files the install needs:" >&2
+  printf '    %s\n' "${uncovered[@]}" >&2
+  echo "(a lean_lib of dist/lakefile.toml, or a require of ext/ramify/extension.js): add them to the manifest." >&2
+  exit 1
+fi
 
 main_files=$(git ls-tree -r --name-only origin/main)
 dests=(); for e in "${manifest[@]}"; do dests+=("$(dest_of "$e")"); done
