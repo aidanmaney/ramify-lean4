@@ -1,11 +1,11 @@
 // ProofTreeView's module-level constants and small helpers, split out of
 // ProofTreeView.tsx (unchanged) so the pieces split out of the view can share
 // them. Each one's comment says what it measures and why.
-import { LINE_H } from "./layout";
+import { LINE_H, TRUNK_INSET } from "./layout";
 import { GLOBAL_MAX } from "./completion";
 import type { AddSpec } from "./types";
 import { COMMENT_FILL } from "./theme";
-import { CHIP_FONT_PX, CHIP_GAP, CHIP_W_ADD, chipWidth, slotWidth } from "./chipMetrics";
+import { CHIP_W_ADD, LANE_GAP, laneChipWidth, slotWidth } from "./chipMetrics";
 import { clipText } from "./clipText";
 import { HOLE_GLYPH } from "./chipMoves";
 
@@ -39,19 +39,24 @@ export const clipLine = (s: string, n: number): string =>
 
 export const CARD_PAD = 4;
 
-export const CHIP_W_SORRY = 36;
+export const chipWSorry = () => laneChipWidth("sorry");
 
 export const addChipWidth = (spec: AddSpec | undefined) =>
-  spec?.kind === "hole" ? chipWidth(HOLE_GLYPH, CHIP_FONT_PX) : slotWidth();
+  spec?.kind === "hole" ? laneChipWidth(HOLE_GLYPH) : slotWidth();
 
+/** The lane's three chip positions, in the lane group's own x (whose 0 is
+ the trunk stub). In the compact layouts the stub runs `TRUNK_INSET` in from
+ the goal's left edge, so the first chip starts that far back: the row lines
+ up with the boxes above it, as a tactic placed there would. */
 export const chipLaneXs = (
   spec: AddSpec | undefined,
+  compact = false,
 ): [number, number, number] => {
-  const x0 = -CHIP_W_ADD / 2;
-  const x1 = x0 + addChipWidth(spec) + CHIP_GAP;
-  return [x0, x1, x1 + CHIP_W_SORRY + CHIP_GAP];
+  const x0 = compact ? -TRUNK_INSET : -CHIP_W_ADD / 2;
+  const x1 = x0 + addChipWidth(spec) + LANE_GAP;
+  return [x0, x1, x1 + chipWSorry() + LANE_GAP];
 };
-export const CHIP_W_STEP = 30;
+export const chipWStep = (glyph: string) => laneChipWidth(glyph);
 
 export const CLOSE_RHS = "_";
 

@@ -116,7 +116,7 @@ import {
 } from "./narrate";
 import { headerPrefix, type KeepSeg } from "./briefLabel";
 import { briefFade } from "./briefFade";
-import { ACCENT_TEXT, CASE_FILL, COMMENT_FILL, PROSE_FILL, EDIT_BG, EDIT_TEXT, HYP_LIT_STRONG_FILL, GHOST_TEXT_FILL, TURNSTILE_FILL, TARGET_WEIGHT, MUTED_FILL, NODE_STYLES, NODE_TEXT, SEQ_STROKE, SORRY_FILL, DANGER_FILL, STICKY_BG, STICKY_BORDER, STICKY_SHADOW, CHROME_BG, chromeSurface, CHROME_BORDER, CHROME_INK, CHROME_FONT, CHROME_RADIUS, DIM_OPACITY, TOKEN_VARS, LIGHT_TOKENS, ensurePaletteStyle, observeThemeChange, resolveThemeKind, Z, CHIP_SHADOW, FAINT_OPACITY, PREVIEW_OPACITY, STUB_OPACITY, WASH_OPACITY, TREE_INK_SW_BOLD, TREE_INK_SW, LINK_STROKE_TACTIC, FOCUS_INK, CLOSED_FILL, LIGHTBULB_INK, LIGHTBULB_AUTOFIX_INK } from "./theme";
+import { ACCENT_TEXT, CASE_FILL, COMMENT_FILL, PROSE_FILL, EDIT_BG, EDIT_TEXT, HYP_LIT_STRONG_FILL, GHOST_TEXT_FILL, TURNSTILE_FILL, TARGET_WEIGHT, MUTED_FILL, NODE_STYLES, NODE_TEXT, SEQ_STROKE, DANGER_FILL, STICKY_BG, STICKY_BORDER, STICKY_SHADOW, CHROME_BG, chromeSurface, CHROME_BORDER, CHROME_INK, CHROME_FONT, CHROME_RADIUS, DIM_OPACITY, TOKEN_VARS, LIGHT_TOKENS, ensurePaletteStyle, observeThemeChange, resolveThemeKind, Z, CHIP_SHADOW, FAINT_OPACITY, PREVIEW_OPACITY, STUB_OPACITY, WASH_OPACITY, TREE_INK_SW_BOLD, TREE_INK_SW, LINK_STROKE_TACTIC, FOCUS_INK, CLOSED_FILL, LIGHTBULB_INK, LIGHTBULB_AUTOFIX_INK } from "./theme";
 import { HypBlock } from "./hypBlock";
 import { daggerHtml, daggerSvg } from "./dagger";
 import { COMPACT_LEFT, type FollowAnim, MARGIN, ARRIVAL_TOP, IN_VIEW_PAD, IN_VIEW_TOP, animateScroll, cancelFollow, cfStubNodeId, clampScroll, clampZoom, inViewScroll, nodeBoxFill, nodeRx } from "./scrollHelpers";
@@ -162,7 +162,7 @@ import { DiagPopover } from "./diagPopover";
 import { ProposalPill, type Proposal } from "./proposalPill";
 import { ArmPill } from "./armPill";
 import { OverlayInk, DashedSegment } from "./overlayInk";
-import { type Anchor, EMPTY_IDS, TOAST_MS, CHORD_MS, TOAST_ACTION_MS, errMessage, TRACE_ASK_FAILED, clipLine, CARD_PAD, CHIP_W_SORRY, addChipWidth, chipLaneXs, CHIP_W_STEP, CLOSE_RHS, SCROLLING_CSS, SCROLL_SETTLE_MS, HINT_CSS, PILL_FONT_PX, FOLLOW_TOP_FRAC, GLOBAL_DEBOUNCE_MS, globalNameCache, cachedGlobals, NUB_SLACK, FLOATER_H, HDR_REST_H, HDR_BTN_W, HDR_BTN_RIGHT, HDR_BTN_LANE, HDR_PAD_X, HDR_FADE, RAIL_CLEAR, RAIL_RESTART_CLEAR, isWipLabel, ORIGIN_CHANNEL } from "./viewConstants";
+import { type Anchor, EMPTY_IDS, TOAST_MS, CHORD_MS, TOAST_ACTION_MS, errMessage, TRACE_ASK_FAILED, clipLine, CARD_PAD, chipWSorry, addChipWidth, chipLaneXs, chipWStep, CLOSE_RHS, SCROLLING_CSS, SCROLL_SETTLE_MS, HINT_CSS, PILL_FONT_PX, FOLLOW_TOP_FRAC, GLOBAL_DEBOUNCE_MS, globalNameCache, cachedGlobals, NUB_SLACK, FLOATER_H, HDR_REST_H, HDR_BTN_W, HDR_BTN_RIGHT, HDR_BTN_LANE, HDR_PAD_X, HDR_FADE, RAIL_CLEAR, RAIL_RESTART_CLEAR, isWipLabel, ORIGIN_CHANNEL } from "./viewConstants";
 
 
 export type { ProofTreeViewProps };
@@ -8726,10 +8726,10 @@ export default function ProofTreeView({
                               TRUNK_INSET +
                               (drawnParentIds.has(id) ? CHIP_W_ADD / 2 + 6 : 0)
                             : -(
-                                chipLaneXs(node.data.addSpec)[0] +
+                                chipLaneXs(node.data.addSpec, compact)[0] +
                                 (node.data.addSpec
                                   ? addChipWidth(node.data.addSpec)
-                                  : CHIP_W_STEP) /
+                                  : chipWStep("step")) /
                                   2
                               )
                         }, ${boxTop + h + CHIP_TOP_GAP})`}
@@ -8741,19 +8741,19 @@ export default function ProofTreeView({
                           x1={
                             compact
                               ? 0
-                              : chipLaneXs(node.data.addSpec)[0] +
+                              : chipLaneXs(node.data.addSpec, compact)[0] +
                                 (node.data.addSpec
                                   ? addChipWidth(node.data.addSpec)
-                                  : CHIP_W_STEP) /
+                                  : chipWStep("step")) /
                                   2
                           }
                           x2={
                             compact
                               ? 0
-                              : chipLaneXs(node.data.addSpec)[0] +
+                              : chipLaneXs(node.data.addSpec, compact)[0] +
                                 (node.data.addSpec
                                   ? addChipWidth(node.data.addSpec)
-                                  : CHIP_W_STEP) /
+                                  : chipWStep("step")) /
                                   2
                           }
                           y1={-CHIP_TOP_GAP}
@@ -8783,17 +8783,19 @@ export default function ProofTreeView({
                                   <FrontierChip
                                     glyph={addChipGlyph(node.data.addSpec)}
                                     title={chips.add!.title}
-                                    x={chipLaneXs(node.data.addSpec)[0]}
+                                    x={chipLaneXs(node.data.addSpec, compact)[0]}
                                     width={addChipWidth(node.data.addSpec)}
                                     height={FRONTIER_H}
                                     fontSize={FRONTIER_FONT_PX}
+                                    fontFamily={getCodeFontFamily()}
                                     color={NODE_STYLES.tactic.stroke}
+                                    look="fill"
                                     onPick={chipAdd}
                                   />
                                 ) : (
                                   <NextStepSlot
                                     title={chips.add!.title}
-                                    x={chipLaneXs(node.data.addSpec)[0]}
+                                    x={chipLaneXs(node.data.addSpec, compact)[0]}
                                     width={addChipWidth(node.data.addSpec)}
                                     onPick={chipAdd}
                                   />
@@ -8802,11 +8804,12 @@ export default function ProofTreeView({
                                 <FrontierChip
                                   glyph="sorry"
                                   title={chips.sorry!.title}
-                                  x={chipLaneXs(node.data.addSpec)[1]}
-                                  width={CHIP_W_SORRY}
+                                  x={chipLaneXs(node.data.addSpec, compact)[1]}
+                                  width={chipWSorry()}
                                   height={FRONTIER_H}
-                                  fontSize={10}
-                                  color={SORRY_FILL}
+                                  fontSize={FRONTIER_FONT_PX}
+                                  fontFamily={getCodeFontFamily()}
+                                  color={NODE_STYLES.tactic.stroke}
                                   look="stripes"
                                   onPick={chipSorry}
                                 />
@@ -8817,12 +8820,12 @@ export default function ProofTreeView({
                             {node.data.calcRels && onAddTactic && (
                               <FrontierChip
                                 glyph="calc"
-
                                 title={chips.calc!.title}
-                                x={chipLaneXs(node.data.addSpec)[2]}
-                                width={CHIP_W_STEP}
+                                x={chipLaneXs(node.data.addSpec, compact)[2]}
+                                width={chipWStep("calc")}
                                 height={FRONTIER_H}
-                                fontSize={10}
+                                fontSize={FRONTIER_FONT_PX}
+                                fontFamily={getCodeFontFamily()}
                                 color={NODE_STYLES.tactic.stroke}
                                 look="fill"
                                 onPick={chipCalc}
@@ -8834,13 +8837,14 @@ export default function ProofTreeView({
                                 glyph="step"
                                 title={chips.step!.title}
                                 x={
-                                  chipLaneXs(node.data.addSpec)[
+                                  chipLaneXs(node.data.addSpec, compact)[
                                     node.data.addSpec ? 2 : 0
                                   ]
                                 }
-                                width={CHIP_W_STEP}
+                                width={chipWStep("step")}
                                 height={FRONTIER_H}
-                                fontSize={10}
+                                fontSize={FRONTIER_FONT_PX}
+                                fontFamily={getCodeFontFamily()}
                                 color={NODE_STYLES.tactic.stroke}
                                 look="fill"
                                 onPick={chipStep}
