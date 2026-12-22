@@ -129,6 +129,6 @@ export const RAIL_CLEAR = 140;
 export const ORIGIN_CHANNEL = 12;
 
 /** The in-place editor's completion list: its largest box (the editor's
- foreignObject grows to hold it — Gecko clips what spills out). */
+ overlay grows to hold it, so clicks pass where it is empty). */
 export const COMPLETION_MAX_W = 520;
 export const COMPLETION_MAX_H = 168;
