@@ -16,9 +16,9 @@ Cantor.lean                               cantor                  # the diagonal
 Euclid.lean                               infinitude_of_primes = Infinitely many primes
 
 ## From Mathlib
+mathlib-archive/SumOfPrimeReciprocalsDiverges.lean  Real.tendsto_sum_one_div_prime_atTop = The prime reciprocals diverge
 mathlib-archive/Konigsberg.lean           not_isEulerian = The bridges of Königsberg
 mathlib-archive/PerfectNumbers.lean       even_and_perfect_iff = Perfect numbers
-mathlib-archive/BirthdayProblem.lean      birthday_measure = The birthday problem
 mathlib-archive/GrothendieckPower.lean    counterexample = Grothendieck's question
 
 @unlisted
@@ -29,8 +29,8 @@ Groups.lean                               mul_comm_of_sq_eq_one   # calc chains 
 SchroederBernstein.lean                   sb_injective = Schröder–Bernstein, from the ground up
 recent/Hajos.lean                         not_colorable_seven = Hajós' conjecture is false
 recent/TwoErrorRank.lean                  row_bound = A rank bound from arithmetic tensor geometry
+mathlib-archive/BirthdayProblem.lean      birthday_measure = The birthday problem
 mathlib-archive/InverseTriangleSum.lean = Reciprocals of the triangular numbers
 mathlib-archive/HeronsFormula.lean = Heron's formula
 mathlib-archive/AscendingDescendingSequences.lean   erdos_szekeres
-mathlib-archive/SumOfPrimeReciprocalsDiverges.lean  Real.tendsto_sum_one_div_prime_atTop = The prime reciprocals diverge
 mathlib-archive/ZagierTwoSquares.lean     Nat.Prime.sq_add_sq' = Fermat's two squares, Zagier's proof
