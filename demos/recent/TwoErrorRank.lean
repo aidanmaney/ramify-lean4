@@ -3,8 +3,8 @@ Copyright (c) 2026 The two-error-rank-bounds contributors.
 Released under the MIT license, whose text is at the end of this file; see NOTICE.
 From https://github.com/huangliangmengdie/two-error-rank-bounds (Proof/Spread/ATGMinor,
 ATGLattice, ATGProject, ATGDet, ATGBound and ATGBlocks.lean, commit 3ae9e7e). Changed here:
-the six files are joined into one, without their `module` headers, and this header and the
-introduction were added. The proofs are theirs, unedited.
+the six files are joined into one, without their `module` headers; five lines use the names
+two Mathlib lemmas have in v4.37.1; and this header and the introduction were added.
 -/
 import Mathlib
 
@@ -32,7 +32,7 @@ theorem columns (A : Matrix I J ℝ) {m : ℕ} (hm : A.rank=m) :
   obtain ⟨T,f,hf,h,e⟩ := exists_linearIndependent' ℝ A.col
   let _ := Fintype.ofInjective f hf
   have r : Fintype.card T = m := by
-    rw [←hm,rank_eq_finrank_span_cols,←h,finrank_span_eq_card e]
+    rw [←hm,←finrank_span_range_col,←h,finrank_span_eq_card e]
   let u := (Fintype.equivFinOfCardEq r).symm
   refine ⟨f ∘ u, hf.comp u.injective,?_⟩
   change Submodule.span ℝ (Set.range ((A.col ∘ f) ∘ u)) = _
@@ -49,14 +49,14 @@ theorem minor (A : Matrix I J ℝ) :
   obtain ⟨c,hc,e⟩ := columns A (m:=A.rank) rfl
   let C := A.submatrix id c
   have ec : C.rank = A.rank := by
-    exact (rank_eq_finrank_span_cols C).trans ((congrArg (fun S : Submodule ℝ (I → ℝ) => finrank ℝ S) e).trans (rank_eq_finrank_span_cols A).symm)
+    exact (finrank_span_range_col C).trans ((congrArg (fun S : Submodule ℝ (I → ℝ) => finrank ℝ S) e).trans (finrank_span_range_col A).symm)
   obtain ⟨r,hr,f⟩ := columns Cᵀ (m:=A.rank) (by rw [rank_transpose,ec])
   refine ⟨r,c,hr,hc,?_⟩
   apply IsUnit.ne_zero
   apply full_rank
   rw [Fintype.card_fin]
   refine Eq.trans ?_ ec
-  rw [rank_eq_finrank_span_row,rank_eq_finrank_span_row C]
+  rw [←finrank_span_range_row,←finrank_span_range_row C]
   exact congrArg (fun S : Submodule ℝ (Fin A.rank → ℝ) => finrank ℝ S) f
 
 def energy (M : Matrix I J ℝ) := ∑ j, ∑ i, M i j ^ 2
@@ -110,7 +110,7 @@ lemma row_bound (s : Finset I) (Z Y : Matrix I I ℤ)
   have g : (cast (Matrix.of (s.piecewise Z Y))).det ≠ 0 := by rw [det_cast];exact_mod_cast h
   have t := (linearIndependent_rows_of_det_ne_zero g).comp (fun i : ↥s => i.val)
     Subtype.val_injective
-  rw [←Fintype.card_coe,←finrank_span_eq_card t,rank_eq_finrank_span_row]
+  rw [←Fintype.card_coe,←finrank_span_eq_card t,←finrank_span_range_row]
   apply Submodule.finrank_mono
   apply Submodule.span_mono
   rintro _ ⟨i,rfl⟩
@@ -189,8 +189,8 @@ theorem projection (A : Matrix I I ℝ) :
   obtain ⟨c,_,e⟩ := columns A (m:=A.rank) rfl
   let C := A.submatrix id c
   have ec : C.rank = A.rank := by
-    exact (rank_eq_finrank_span_cols C).trans ((congrArg
-      (fun S : Submodule ℝ (I → ℝ) => finrank ℝ S) e).trans (rank_eq_finrank_span_cols A).symm)
+    exact (finrank_span_range_col C).trans ((congrArg
+      (fun S : Submodule ℝ (I → ℝ) => finrank ℝ S) e).trans (finrank_span_range_col A).symm)
   let B := Cᵀ * C
   have u : IsUnit B.det := full_rank (by rw [show B = Cᵀ*C from rfl,rank_transpose_mul_self,
     Fintype.card_fin,ec])

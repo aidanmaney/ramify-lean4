@@ -159,8 +159,9 @@ licence text is at the end of the file itself.
 `ATGDet`, `ATGBound` and `ATGBlocks.lean` from `Proof/Spread/` in
 <https://github.com/huangliangmengdie/two-error-rank-bounds> (commit `3ae9e7e`),
 the Lean part of the preprint *Rank Bounds with a Norm Error and a Divisible
-Error*. Changed: the six files are one, without their `module` headers, and a
-header and an introduction were added.
+Error*. Changed: the six files are one, without their `module` headers; five lines use
+the names two lemmas have in Mathlib v4.37.1; and a header and an introduction
+were added.
 
 It is published on Ramify's demo website and is not part of the installable
 package.
