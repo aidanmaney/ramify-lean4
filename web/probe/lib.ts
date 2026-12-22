@@ -8,6 +8,8 @@ export * from "../src/layoutKey";
 export * from "../src/tour";
 export * from "../src/narrate";
 export * from "../src/briefLabel";
+export { briefGaps } from "../src/briefFade";
+export { quotedTickRuns } from "../src/ticks";
 export * from "../src/deleteEdit";
 export * from "../src/rewrite";
 export * from "../src/rename";

@@ -25,7 +25,7 @@ const out = join(root, "web/src/codicon.ts");
 const NAMES = [
   // status bar: the settings' glyph forms, pagers, `?`, Marks
   "list-tree", "layout-sidebar-left", "layout", "split-horizontal", "type-hierarchy-super",
-  "window", "word-wrap", "comment", "eye-closed", "comment-discussion", "sparkle",
+  "window", "word-wrap", "discard", "comment", "eye-closed", "comment-discussion", "sparkle",
   "eye", "chevron-left", "chevron-right", "chevron-down", "chevron-up",
   "question", "bookmark", "check", "blank",
   // problems: the count item, the message strip, a node's popover

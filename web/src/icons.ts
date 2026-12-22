@@ -33,6 +33,8 @@ export const ICON = {
   "layout.sideBySide": "layout-centered",
   "layout.gallery": "window",
   "layout.width": "word-wrap",
+  // VS Code's Discard Changes: back to what the source says.
+  "layout.reset": "discard",
 
   // The Context panel's rows: one per breadth, then the data/props split.
   "context.used": "filter",

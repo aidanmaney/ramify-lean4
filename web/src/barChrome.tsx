@@ -119,9 +119,9 @@ export function BarButton({
 
 /** THE STATUS READOUT (2026-10-02): `tour_reading · 5 steps · 1 open · 4 hidden`
  — a readout, not a setting, so no `Name:` and no emphasis. One `<span>` so the
- ghost measures one unit; its two counts that can be acted on are real
+ ghost measures one unit; its counts, which can all be acted on, are real
  `<button>`s styled as text (`BARE_BTN`) — `open` goes to the next open goal,
- `hidden` expands everything — and the name and the step count are inert.
+ `hidden` expands everything, `below` leaves `up to cursor` — and the name and the step count are inert.
  The inert parts are drawn at `DIM_OPACITY`; the buttons at full ink. */
 export function StatusReadout({ info }: { info: StatusInfo }) {
   const { props, ctl } = useTip();
@@ -184,6 +184,14 @@ export function StatusReadout({ info }: { info: StatusInfo }) {
         <>
           {(info.name || p.open) && sep}
           {btn(p.hidden, "Hidden steps: {n} — click to expand all", info.onHidden)}
+        </>
+      )}
+      {/* The lasting word that `up to cursor` is on (2026-12-22): it was a
+          banner over the tree, in the way of the reading it is for. */}
+      {p.below && (
+        <>
+          {(info.name || p.open || p.hidden) && sep}
+          {btn(p.below, "Up to cursor: {n} more steps below the cursor — click to draw the whole proof", info.onBelow)}
         </>
       )}
     </span>

@@ -17,7 +17,8 @@ import {
   CHROME_TEXT,
   CHROME_TEXT_SM,
 } from "./theme";
-import { BARE_BTN, DIAG_STRIP_GAP, PILL_BTN, STATUS_PAD_X } from "./barMetrics";
+import { CodeText } from "./codeSpans";
+import { BARE_BTN, DIAG_STRIP_GAP, PILL_BTN } from "./barMetrics";
 import { BarButton } from "./barChrome";
 import { Codicon } from "./codiconView";
 import { DIAG_ICON, type Severity } from "./diagInk";
@@ -138,15 +139,14 @@ const MESSAGE_CLAMP = {
 } as const;
 
 /** THE MESSAGE STRIP (2026-09-24) — a secondary bar floating directly ABOVE
- the status strip, the strip's own width (it is the strip's child, at its
- outer edges, so the strip's placement places it too, and the Marks item's
- arrival changes nothing about it).
+ the status strip, from the tree's left edge to just before the rail (it is
+ the band's child, so the band places it too).
  Tinted by the severity of the message it shows — a wash of that ink over the
  chrome and a left edge in it (`DIAG_WASH`/`DIAG_EDGE`) — which is what says
  "transient notice" rather than "setting". It WRAPS, up to three lines, and
  the tip carries the whole message where even that is not enough; nothing is
  cut to a stub in the row. Paint only: it reserves nothing in the tree and
- moves nothing (the rail's climb is `fit`'s report, not a layout). Clicking
+ moves nothing (the rail beside it included). Clicking
  the message does what the old pager's click did — the problem on its node
  and in the source; `n/N` with next and previous pages every problem; `×` closes it (a
  dismissal of the current error set, see the view's derivation). */
@@ -158,31 +158,35 @@ export function DiagStrip({
   onStep,
   onGo,
   onClose,
-  stripRef,
+  left,
+  right,
 }: DiagBarProps & {
-  stripRef: React.Ref<HTMLDivElement>;
+  /** Where the tree's boxes and the band's first icon start. */
+  left: number;
+  /** Clear of the rail's column. */
+  right: number;
 }) {
   const tip = useTip();
   const sev = diag.severity;
   return (
     <div
-      ref={stripRef}
       data-ptw-diagstrip=""
       role="status"
       onClick={(e) => e.stopPropagation()}
       style={{
         position: "absolute",
-        // Floating above the docked band (2026-10-04), inset from the
-        // frame's sides by the band's own padding; the rail climbs over it.
-        left: STATUS_PAD_X,
-        right: STATUS_PAD_X,
+        // Floating above the docked band (2026-10-04): its left edge on the
+        // tree's own, its right edge short of the rail's column, so opening
+        // and closing it moves nothing (2026-12-22).
+        left,
+        right,
         bottom: "100%",
         marginBottom: DIAG_STRIP_GAP,
         boxSizing: "border-box",
         display: "flex",
         alignItems: "flex-start",
-        gap: 6,
-        padding: "4px 4px 4px 8px",
+        gap: 8,
+        padding: "7px 4px 7px 9px",
         // The marker-navigation widget's surface with its header tint over
         // it, both over the opaque page (`chromeSurface`'s reason: a host
         // colour may carry alpha).
@@ -223,7 +227,9 @@ export function DiagStrip({
             textAlign: "inherit",
           }}
         >
-          <span style={MESSAGE_CLAMP}>{diag.message.split("\n")[0]}</span>
+          <span style={MESSAGE_CLAMP}>
+            <CodeText text={diag.message.split("\n")[0]} quoted />
+          </span>
         </button>
       ) : (
         <span
@@ -235,7 +241,7 @@ export function DiagStrip({
             ...MESSAGE_CLAMP,
           }}
         >
-          {diag.message.split("\n")[0]}
+          <CodeText text={diag.message.split("\n")[0]} quoted />
         </span>
       )}
       <span

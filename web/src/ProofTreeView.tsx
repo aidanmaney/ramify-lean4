@@ -114,8 +114,8 @@ import {
   polishLinesOf,
   type PolishLine,
 } from "./narrate";
-import { collapseLabel, headerPrefix, type KeepSeg } from "./briefLabel";
-import { lineOffsets } from "./taggedText";
+import { headerPrefix, type KeepSeg } from "./briefLabel";
+import { briefFade } from "./briefFade";
 import { ACCENT_TEXT, CASE_FILL, COMMENT_FILL, PROSE_FILL, EDIT_BG, EDIT_TEXT, HYP_LIT_STRONG_FILL, GHOST_TEXT_FILL, TURNSTILE_FILL, TARGET_WEIGHT, MUTED_FILL, NODE_STYLES, NODE_TEXT, SEQ_STROKE, SORRY_FILL, DANGER_FILL, STICKY_BG, STICKY_BORDER, STICKY_SHADOW, CHROME_BG, chromeSurface, CHROME_BORDER, CHROME_INK, CHROME_FONT, CHROME_RADIUS, DIM_OPACITY, TOKEN_VARS, LIGHT_TOKENS, ensurePaletteStyle, observeThemeChange, resolveThemeKind, Z, CHIP_SHADOW, FAINT_OPACITY, PREVIEW_OPACITY, STUB_OPACITY, WASH_OPACITY, TREE_INK_SW_BOLD, TREE_INK_SW, LINK_STROKE_TACTIC, FOCUS_INK, CLOSED_FILL, LIGHTBULB_INK, LIGHTBULB_AUTOFIX_INK } from "./theme";
 import { HypBlock } from "./hypBlock";
 import { daggerHtml, daggerSvg } from "./dagger";
@@ -133,7 +133,7 @@ import {
   BAR_ICON_PAD,
   CORNER_HIT_H,
   STATUS_NAME_MAX,
-} from "./barMetrics";
+  RAIL_W, RAIL_WORDS_MIN } from "./barMetrics";
 import { Codicon } from "./codiconView";
 import { type CodiconName } from "./codicon";
 import { PillPlace } from "./selectionPill";
@@ -143,7 +143,7 @@ import { WIP_FILL, WipPattern } from "./wipStripes";
 import { ringPath } from "./ringPath";
 import { diagGlyphOf, diagWordOf } from "./diagInk";
 import { TopCentre, TourTab, ZoomRail } from "./topChrome";
-import { type BandPlace, StatusBar } from "./statusBar";
+import { StatusBar } from "./statusBar";
 import { CHIP_GAP, CHIP_H, CHIP_W_ADD, FRONTIER_FONT_PX, FRONTIER_H, chipWidth } from "./chipMetrics";
 import { FrontierChip, GalleryPager, NextStepSlot, PickerRow } from "./pickChips";
 import { BAR_GAP, BAR_OVERLAP } from "./hoverBarMetrics";
@@ -789,12 +789,12 @@ export default function ProofTreeView({
 
     // LAST: to-cursor hides nodes with no gesture of its own to back out of,
     // so Esc reaches it only once nothing else is up. Two deliberate details.
-    // `up` is the MODE, not `upToHide.size > 0` (the breadcrumb's test) — that
+    // `up` is the MODE, not `upToHide.size > 0` (what the band counts) — that
     // memo is declared far below this table — so Esc also leaves a mode that
     // happens to hide nothing. And `off` is the BARE setter, not the toasting
     // `applyUpToCursor`: every entry here is a plain setter because `layerOff`
     // is called during RENDER, and `showToast` reads a ref (the react-hooks/refs
-    // taint). The bar's `✕` toasts; Esc just leaves.
+    // taint). The band's `N below cursor` toasts; Esc just leaves.
     {
       id: "upTo",
       up: upToCursor,
@@ -3615,15 +3615,10 @@ export default function ProofTreeView({
   };
 
   const [viewport, setViewport] = useState({ w: 0, h: 0 });
-  // THE STATUS BAND's report (`StatusBar.onPlace`): its height, which the
-  // tree's frame gives up (nothing paints under the band), and an open
-  // message strip's height plus gap, which the zoom rail climbs over. Starts
-  // at one plain row; `fit` answers in a layout effect, before paint.
-  const [band, setBand] = useState<BandPlace>({ band: BAR_H, strip: 0 });
-  const setBandIfChanged = (v: BandPlace) =>
-    setBand((prev) =>
-      prev.band === v.band && prev.strip === v.strip ? prev : v,
-    );
+  // The rail's drawn width, which an open message strip stops short of, so
+  // the rail never moves for it (2026-12-22). It changes only with Restart
+  // File's worded form.
+  const [railW, setRailW] = useState(RAIL_W);
 
   // The one left edge: the signature header's text and the resting trunk.
   const restLeft = Math.max(COMPACT_LEFT, leftInset);
@@ -3821,7 +3816,7 @@ export default function ProofTreeView({
   const exitPath = () => setPathId(null);
 
   // The status band is DOCKED (2026-10-04): the scroll frame ends above it
-  // (`band.band`), so the tree never flows under it — the floating strip it
+  // (`BAR_H`), so the tree never flows under it — the floating strip it
   // replaced was the owner's "the tree flows under it". `PAD_Y` is still a
   // full viewport of padding below the content, so anything can be scrolled
   // clear of the rail.
@@ -4043,14 +4038,7 @@ export default function ProofTreeView({
           ink: DANGER_FILL,
           onExit: layerOff("arming"),
         }
-      : upToCursor && upToHide && upToHide.size > 0
-        ? {
-            text: `up to cursor · ${upToHide.size} hidden below the cursor`,
-            title: "Show the whole proof again (Esc)",
-            ink: SEQ_STROKE,
-            onExit: () => applyReading("upToCursor", false),
-          }
-        : null;
+      : null;
 
   const floaterRows = [!!headerExtra];
   const floaterTop = (row: number) =>
@@ -4278,17 +4266,21 @@ export default function ProofTreeView({
         .map((n) => n.id),
     [baseNodes],
   );
-  const hiddenCount = useMemo(
-    () =>
-      treeNodes.reduce(
-        (sum, n) =>
-          sum +
-          (n.folded?.tactics.length ?? 0) +
-          (n.elidedCut && !n.elidedCut.combined ? n.elidedCut.tactics.length : 0),
-        0,
-      ),
-    [treeNodes],
-  );
+  // `hidden` = what folds and skips took, `below` = what `up to cursor` leaves
+  // out (those steps' own folds with them): one step is never in both.
+  const [hiddenCount, belowCount] = useMemo(() => {
+    let hidden = 0;
+    let below = 0;
+    for (const n of treeNodes) {
+      const cut =
+        (n.folded?.tactics.length ?? 0) +
+        (n.elidedCut && !n.elidedCut.combined ? n.elidedCut.tactics.length : 0);
+      if (!upToHide?.has(n.id)) hidden += cut;
+      else if (n.elidedCut) below += n.elidedCut.tactics.length;
+      else below += cut + (n.type === "tactic" && !n.synthetic ? 1 : 0);
+    }
+    return [hidden, below];
+  }, [treeNodes, upToHide]);
   // The declaration's name as the author wrote it (the header's last word of
   // `keyword name`), else the server's proof id unless that is a position.
   // The readout names the declaration ONLY where no signature header is
@@ -4686,12 +4678,12 @@ export default function ProofTreeView({
 
   const svgW = extent.width + MARGIN.left + MARGIN.right + 2 * PAD_X;
   // The padding BELOW the content is a full viewport, so the last node scrolls
-  // clear of the rail and an open message strip at any usual zoom (the band
+  // clear of the rail (and a message strip beside it) at any usual zoom (the band
   // is outside the frame, so it needs none). Zoomed far out that viewport
-  // shrinks (it is scaled by `zoom`), so it is floored at the rail's and the
-  // strip's screen height. Only the area below the content grows — never a
+  // shrinks (it is scaled by `zoom`), so it is floored at the rail's
+  // screen height. Only the area below the content grows — never a
   // shift of anything drawn, and never a change of `scrollTop`.
-  const padBottom = Math.max(PAD_Y, Math.ceil((RAIL_CLEAR + (restart ? RAIL_RESTART_CLEAR : 0) + band.strip) / zoom));
+  const padBottom = Math.max(PAD_Y, Math.ceil((RAIL_CLEAR + (restart ? RAIL_RESTART_CLEAR : 0)) / zoom));
   const svgH = extent.height + MARGIN.top + MARGIN.bottom + PAD_Y + padBottom;
 
   type SelVerb = { doc: SelVerbDocKey } & (
@@ -6035,7 +6027,9 @@ export default function ProofTreeView({
       />
 
       <ZoomRail
-        bottom={band.band + band.strip}
+        onWidth={setRailW}
+        // A narrow panel cannot hold Restart File's words beside a message.
+        iconOnly={diagStripOpen && viewport.w * zoom < RAIL_WORDS_MIN}
         onZoomIn={() => zoomBy(1.25)}
         onZoomOut={() => zoomBy(1 / 1.25)}
         onExpandAll={expandAll}
@@ -6045,7 +6039,7 @@ export default function ProofTreeView({
       />
 
       <StatusBar
-        onPlace={setBandIfChanged}
+        railW={railW}
         leftPad={restLeft - BAR_ICON_PAD - 1}
         upToEnabled={upToEnabled}
         reading={readingState}
@@ -6114,8 +6108,10 @@ export default function ProofTreeView({
                 steps: stepCount,
                 open: openGoalIds.length,
                 hidden: hiddenCount,
+                below: upToLine === null ? null : belowCount,
                 onOpen: goToOpenGoal,
                 onHidden: expandAll,
+                onBelow: () => applyReading("upToCursor", false),
               }
         }
         diag={
@@ -6197,7 +6193,7 @@ export default function ProofTreeView({
           // the band's height, so no node paints under it; a change of that
           // height is a viewport change, anchored like any (the `padRef`
           // effect keeps every node where it stood relative to the top).
-          height: `calc(100% - ${hdrH + band.band}px)`,
+          height: `calc(100% - ${hdrH + BAR_H}px)`,
           marginTop: hdrH,
           overflow: "auto",
           // A pan that reaches the tree's edge stops there rather than
@@ -8326,6 +8322,15 @@ export default function ProofTreeView({
                       ...(node.data.type === "tactic" && !isMarker && isWipLabel(node.data.label)
                         ? { "--ptw-tok-sorry": NODE_TEXT }
                         : null),
+                      // `brief`'s row is hovered: the words it would hide fade.
+                      ...(briefPreviewOn &&
+                      node.data.type === "tactic" &&
+                      !node.data.proseLabel &&
+                      !node.data.ledger &&
+                      !node.data.elidedCut &&
+                      !node.data.synthetic
+                        ? briefFade(node.data.label, node.data.branch?.form, lines)
+                        : null),
                     }}
                   >
                   {taggedLines ? (
@@ -8656,67 +8661,6 @@ export default function ProofTreeView({
                       style={{ pointerEvents: "none" }}
                     />
                   )}
-
-                  {briefPreviewOn &&
-                    type === "tactic" &&
-                    !hideForEdit &&
-                    !node.data.proseLabel &&
-                    !node.data.ledger &&
-                    !node.data.elidedCut &&
-                    !node.data.synthetic &&
-                    (() => {
-                      const label = node.data.label;
-                      const c = collapseLabel(label, node.data.branch?.form);
-                      if (!c) return null;
-                      const offs = lineOffsets(
-                        label,
-                        lines.map((l) => l.text),
-                      );
-                      if (!offs) return null;
-
-                      const gaps: [number, number][] = [];
-                      let pos = 0;
-                      for (const k of c.keep) {
-                        if (k.srcAt > pos) gaps.push([pos, k.srcAt]);
-                        pos = Math.max(pos, k.srcAt + k.len);
-                      }
-                      if (pos < label.length) gaps.push([pos, label.length]);
-                      const rects: ReactNode[] = [];
-                      gaps.forEach(([ga, gb], gi) => {
-                        offs.forEach(([lo, hi], j) => {
-                          let a = Math.max(ga, lo);
-                          let b = Math.min(gb, hi);
-                          while (a < b && " \n".includes(label[a])) a++;
-                          while (b > a && " \n".includes(label[b - 1])) b--;
-                          if (a >= b) return;
-                          rects.push(
-                            <rect
-                              key={`${gi}:${j}`}
-                              x={
-                                -w / 2 +
-                                NODE_PAD +
-                                lines[j].indent +
-                                measureText(label.slice(lo, a), NODE_FONT_PX)
-                              }
-
-                              y={
-                                labelTop +
-                                (j + 0.5) * LINE_H +
-                                0.32 * NODE_FONT_PX +
-                                2
-                              }
-                              width={measureText(
-                                label.slice(a, b),
-                                NODE_FONT_PX,
-                              )}
-                              height={1.2}
-                              fill="var(--ptw-comment)"
-                            />,
-                          );
-                        });
-                      });
-                      return <g style={{ pointerEvents: "none" }}>{rects}</g>;
-                    })()}
 
                   {rowKeys && !taggedLines && !hideForEdit && (
                     <g>

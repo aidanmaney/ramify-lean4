@@ -12,11 +12,21 @@ const TICK_SPAN = /`([^`\n]+)`/g;
 /** The text with every `…` span's ticks removed. */
 export const plainTicks = (s: string): string => s.replace(TICK_SPAN, "$1");
 
+/** A span in LEAN'S OWN message, which may quote code holding name literals
+ (`` `a ``, ``` ``Nat.add ```): the ticks must hug the span and touch no word or
+ tick outside it, so two literals on one line are never read as a pair. */
+const QUOTED_SPAN = /(?<![\p{L}\p{N}_`])`([^`\s](?:[^`\n]*[^`\s])?)`(?![\p{L}\p{N}_`])/gu;
+
 /** Split into alternating prose / code runs (odd indices are code). */
-export function tickRuns(s: string): string[] {
+export const tickRuns = (s: string): string[] => runsOf(s, TICK_SPAN);
+
+/** `tickRuns` for text quoted from Lean. */
+export const quotedTickRuns = (s: string): string[] => runsOf(s, QUOTED_SPAN);
+
+function runsOf(s: string, span: RegExp): string[] {
   const out: string[] = [];
   let last = 0;
-  for (const m of s.matchAll(TICK_SPAN)) {
+  for (const m of s.matchAll(span)) {
     out.push(s.slice(last, m.index), m[1]);
     last = (m.index ?? 0) + m[0].length;
   }
