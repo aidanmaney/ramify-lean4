@@ -94,6 +94,7 @@ export interface BandPlace {
 
 export function StatusBar({
   onPlace,
+  leftPad,
   upToEnabled,
   reading,
   onReadingChange,
@@ -141,6 +142,9 @@ export function StatusBar({
 }: {
   /** The band's height and the open message strip's (see `fit`). */
   onPlace: (p: BandPlace) => void;
+  /** The band's left padding: the first icon's ink stands on the left edge
+   the theorem line and the tree share. */
+  leftPad: number;
   /** Whether the editor cursor exists (`up to cursor` needs it). */
   upToEnabled: boolean;
   /** The reading options as they stand, and the one way to change one
@@ -328,8 +332,8 @@ export function StatusBar({
       name: "Marks",
       glyph: bandIcon("band.marks"),
       value: tourValue,
-      // Every value it could show: the widest is what the row reserves, so
-      // stepping from 2/5 to 3/5 moves nothing to its right.
+      // Every value it could show. Its group is anchored on the right, so
+      // stepping from 9/12 to 10/12 leaves `‹ ›` where the pointer is.
       values: ["–/99", "99/99", "off"],
       // NOT dimmed (2026-12-22): it is a button, and dim is for what cannot
       // be clicked. `off` says the state in words.
@@ -348,6 +352,7 @@ export function StatusBar({
       after: (
         <>
           <BarButton
+            iconOnly
             // The pager's codicon chevrons, in the same fixed glyph box as
             // every other mark, so nothing the row measured moves.
             label={
@@ -364,6 +369,7 @@ export function StatusBar({
             onClick={() => onTourStep(-1)}
           />
           <BarButton
+            iconOnly
             label={
               <GlyphBox>
                 <Codicon name={ICON["marks.next"]} />
@@ -406,14 +412,18 @@ export function StatusBar({
     chromeW   the word form with an EMPTY value — padding, icon, gap, i.e.
               everything the value is not
     namedW    the same for the named form (the name and its colon too)
-    resv      the widest that item's value could ever be, over EVERY value
+    resvW     the widest that item's value could ever be, over EVERY value
               it can take (`outline` vs `tracks`, `intro`, `narrate`, `–/99`; none for Reading)
     glyphW    the glyph form
     helpW     `?`
 
-  `resv` is also what the real row RESERVES for each value in the word form,
-  so a value item never changes width when its value changes: `used` → `intro`
-  moves nothing to its right (the glyph box is a fixed width too).
+  `resvW` DECIDES THE STAGE AND IS NEVER DRAWN (2026-12-22): counting every
+  item at its widest means changing a value can never change which items keep
+  their words. The drawn item is as wide as its own value, so its fill hugs the
+  word; changing a setting shifts the items after it by the difference, and
+  never the item itself, its panel, or anything in the other group. (It used to
+  be reserved inside the item, which lit empty space and spaced the row
+  unevenly.)
 
   It CANNOT OSCILLATE: every measured width is independent of the stage (the
   chrome ghosts carry no value, the glyph boxes are fixed, `resv` is over the
@@ -424,10 +434,11 @@ export function StatusBar({
   // Reached through a ref so `fit` (a stable callback) need not re-create
   // on every render of the parent; written in an effect, never in render.
   const onPlaceRef = useRef(onPlace);
-  useEffect(() => {
+  const leftPadRef = useRef(leftPad);
+  useLayoutEffect(() => {
     onPlaceRef.current = onPlace;
+    leftPadRef.current = leftPad;
   });
-  const [resv, setResv] = useState<Readonly<Record<string, number>>>({});
   const cardRef = useRef<HTMLDivElement | null>(null);
   const ghostRef = useRef<HTMLDivElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
@@ -448,8 +459,7 @@ export function StatusBar({
     if (!host) return;
     const frame = host.clientWidth;
 
-    const chrome = 2 * STATUS_PAD_X;
-    const lane = frame - chrome;
+    const lane = frame - leftPadRef.current - STATUS_PAD_X;
     if (lane <= 0) return;
 
     const pick = (k: string) =>
@@ -477,13 +487,6 @@ export function StatusBar({
     // The short form exists only where the readout carries a name (no
     // signature header); without one the readout IS its short form.
     const statusShortW = wide(pick("status-short")) || statusW;
-
-    setResv((prev) =>
-      Object.keys(prev).length === n &&
-      ids.every((id, i) => prev[id] === resvW[i])
-        ? prev
-        : Object.fromEntries(ids.map((id, i) => [id, resvW[i]])),
-    );
 
     // Item `i`'s width at a stage: the first `named` items wear the named
     // form (`[icon] Layout: outline`), the first `words` the word form
@@ -592,10 +595,6 @@ export function StatusBar({
     const valueSpan = (
       <span
         style={{
-          display: "inline-block",
-          // Left-set against its icon: `[icon] outline` is one phrase.
-          textAlign: "left",
-          width: value === "" ? 0 : resv[it.id] || undefined,
           opacity: it.dim ? DIM_OPACITY : 1,
         }}
       >
@@ -605,6 +604,7 @@ export function StatusBar({
     const menu = (
       <BarMenu
         key={it.id}
+        iconOnly={form === "glyph"}
         label={
           it.words ? (
             // A menu with no value (Reading): the whole label is what wears
@@ -647,9 +647,9 @@ export function StatusBar({
         style={{
           display: "inline-flex",
           alignItems: "center",
-          gap: STATUS_GAP,
         }}
       >
+        {/* No gap: the item and its `‹ ›` are one control. */}
         {menu}
         {it.after}
       </span>
@@ -662,6 +662,7 @@ export function StatusBar({
   // GHOST measures it on its own (`helpW`).
   const helpBtn = (
     <BarButton
+      iconOnly
       label={
         <GlyphBox>
           <Codicon name={ICON["band.help"]} />
@@ -733,7 +734,8 @@ export function StatusBar({
         style={{
           ...ROW_STYLE,
           height: BAR_H,
-          padding: `0 ${STATUS_PAD_X}px`,
+          // The top border is drawn inside, so the row centres below it.
+          padding: `1px ${STATUS_PAD_X}px 0 ${leftPad}px`,
         }}
       >
         {/* LEFT, left-aligned: how the tree is drawn, then what you are asked
@@ -804,7 +806,7 @@ export function StatusBar({
           </span>
         ))}
         {/* Every value each item could show, bare: the widest is what the
-            real row RESERVES, so changing a setting moves nothing. */}
+            stage is decided on (`resvW`). */}
         {valueItems.flatMap((it) =>
           it.values.map((v) => (
             <span key={`v:${it.id}-${v}`} data-g={`v:${it.id}`}>

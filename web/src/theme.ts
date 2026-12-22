@@ -432,6 +432,10 @@ const PALETTE_CSS = `
 [data-ptw-theme] [data-ptw-band] [data-ptw-baritem]:not(:disabled):hover {
   --ptw-bar-item-bg: var(--ptw-statusbar-hover);
 }
+/* After the band's hover, which would otherwise win over the pressed wash. */
+[data-ptw-theme] [data-ptw-band] [data-ptw-baritem]:not(:disabled):active {
+  --ptw-bar-item-bg: var(--ptw-toolbar-active);
+}
 
 /* A primary button (a toast's Undo): VS Code's button and its hover. */
 [data-ptw-theme] [data-ptw-btn] {

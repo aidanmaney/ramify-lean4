@@ -21,13 +21,14 @@ import { focusFirstRow, panelKeys, useRestoreFocus } from "./panelKeys";
 import {
   BARE_BTN,
   BAR_ITEM,
+  BAR_ICON_PAD,
   BAR_ITEM_H,
   BAR_ROW,
+  BAR_TEXT_PAD,
   type BarRowKind,
   GLYPH_BOX_W,
   MENU_PANEL,
   type StatusInfo,
-  STATUS_GAP,
   statusParts,
   statusTip,
 } from "./barMetrics";
@@ -57,6 +58,7 @@ export function BarButton({
   accent,
   muted,
   disabled,
+  iconOnly,
   popup,
   expanded,
   onClick,
@@ -65,6 +67,8 @@ export function BarButton({
 }: {
   label: ReactNode;
   title: string;
+  /** The label is an icon alone, so both sides are padded as an icon's. */
+  iconOnly?: boolean;
   /** Paint over the item's own (Restart File's warning tint). */
   style?: React.CSSProperties;
   accent?: boolean;
@@ -99,6 +103,7 @@ export function BarButton({
       }}
       style={{
         ...BAR_ITEM,
+        ...(iconOnly ? { paddingRight: BAR_ICON_PAD } : null),
         opacity: disabled ? DISABLED_OPACITY : muted ? DIM_OPACITY : 1,
         cursor: disabled ? "default" : "pointer",
         // LIT while its panel is up: the toolbar's PRESSED wash, as VS Code
@@ -162,7 +167,7 @@ export function StatusReadout({ info }: { info: StatusInfo }) {
         display: "inline-flex",
         alignItems: "center",
         height: BAR_ITEM_H,
-        padding: `0 ${STATUS_GAP}px`,
+        padding: `0 ${BAR_TEXT_PAD}px`,
         whiteSpace: "pre",
         flexShrink: 0,
         fontVariantNumeric: "tabular-nums",
@@ -293,6 +298,7 @@ const ROW_MARK_W = 16;
 export function BarMenu({
   label,
   title,
+  iconOnly,
   accent,
   on,
   open,
@@ -301,9 +307,11 @@ export function BarMenu({
 }: {
   label: ReactNode;
   title: string;
+  iconOnly?: boolean;
   accent?: boolean;
   /** Something in its panel is on: drawn as a toggled button (a wash and a
-   hairline, the ink unchanged). The hover wash still wins while hovered. */
+   hairline, the ink unchanged). The hover and pressed washes lie OVER it, so
+   it still reads as on while hovered. */
   on?: boolean;
   /** Its panel is up (`aria-expanded`). */
   open?: boolean;
@@ -322,11 +330,12 @@ export function BarMenu({
       // named for what it opens, not a setting with a value (its `words`).
       label={label}
       title={title}
+      iconOnly={iconOnly}
       accent={accent}
       style={
         on && !accent
           ? {
-              background: `var(--ptw-bar-item-bg, ${STATUSBAR_ON_BG})`,
+              background: `linear-gradient(var(--ptw-bar-item-bg, transparent) 0 0), ${STATUSBAR_ON_BG}`,
               boxShadow: `inset 0 0 0 1px ${STATUSBAR_ON_BORDER}`,
             }
           : undefined

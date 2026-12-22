@@ -130,6 +130,7 @@ import {
 } from "./viewModes";
 import {
   BAR_H,
+  BAR_ICON_PAD,
   CORNER_HIT_H,
   STATUS_NAME_MAX,
 } from "./barMetrics";
@@ -6033,6 +6034,7 @@ export default function ProofTreeView({
 
       <StatusBar
         onPlace={setBandIfChanged}
+        leftPad={restLeft - BAR_ICON_PAD - 1}
         upToEnabled={upToEnabled}
         reading={readingState}
         onReadingChange={applyReading}

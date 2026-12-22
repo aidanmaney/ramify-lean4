@@ -81,7 +81,7 @@ export const PILL_BTN: CSSProperties = {
 };
 
 /* THE STATUS BAND (2026-10-04; 2026-10-05) — one full-width band docked on the
-frame's bottom edge, VS Code's status bar, `BAR_H` (26) tall with its top
+frame's bottom edge, VS Code's status bar, `BAR_H` (27) tall with its top
 border drawn INSIDE that height (VS Code draws `statusBar.border` as an
 overlay too).
 
@@ -110,15 +110,16 @@ export const RAIL_GAP = 8;
 export const DIAG_STRIP_GAP = 4;
 
 // The band's one row, its top border included. VS Code's status bar is 22;
-// this one is 26 (owner, 2026-12-22: "needs a little more padding"), because
-// an item with something on is OUTLINED here, and an 18px outline in 22 stood
-// 2px off the border. See BAR_ITEM_H for why every height here is fixed.
-export const BAR_H = 26;
+// this one is 27 (owner, 2026-12-22: "needs a little more padding"): the 1px
+// border, then a 20px item with 3px above and below it. See BAR_ITEM_H for why every height here is fixed.
+export const BAR_H = 27;
 
-// The gap between items, and the band's own side padding.
-export const STATUS_GAP = 4;
+// The gap between two items' fills.
+export const STATUS_GAP = 8;
 
-export const STATUS_PAD_X = 6;
+/** The message strip's side inset, and the band's right end: `?` then sits
+ under the rail's column, its fill ending where the rail's box does. */
+export const STATUS_PAD_X = 4;
 
 /** The least room kept between the band's two groups, so the left group's
  last item and the right group's first never touch. `fit` counts it. */
@@ -131,25 +132,31 @@ their own `glyphPx`, up to 19 for `▸`), so an item sized by its line box grew 
 as the row compacted and as `used` was swapped for `narrate`. A status bar that
 changes height when you change a setting is the report this rule answers.
 
-So height comes only from these numbers: an 18px item centred in a `BAR_H`
+So height comes only from these numbers: a 20px item centred in a `BAR_H`
 row. Vertical padding on the item is therefore ZERO — the
 height and `alignItems: center` do that work — and every glyph sits inside a
 fixed-size box (`GlyphBox`) so no font size can reach the layout at all.
 `borderRadius` is `CHROME_RADIUS`: items are FLAT, like VS Code's own status-bar
 items (2026-10-02; they were `BAR_ITEM_H / 2` pills, and the focus ring followed
 the pill — a fat squircle on a flat strip). */
-export const BAR_ITEM_H = 18;
+export const BAR_ITEM_H = 20;
 
-// The item's side padding: VS Code's status-bar item's `0 5px` (2026-10-04;
-// it came down 10 → 8 → 6 to buy row width before that).
-const BAR_ITEM_PAD_X = 5;
+/* THE ITEM'S SIDE PADDING, one rule for every item: 6px of air between the ink
+and the edge of the fill. A codicon carries 1px of its own air inside its 16px,
+so a side that ends in an ICON is padded `BAR_ICON_PAD` and one that ends in
+TEXT `BAR_TEXT_PAD`. The hover wash, the pressed wash, the focus ring and the
+"on" outline are all this one box, so all of them hug the content evenly:
+nothing invisible is ever held inside it (2026-12-22; an item used to reserve
+its widest value there, and `Comments: show` was lit 20px past its last word). */
+export const BAR_ICON_PAD = 5;
+export const BAR_TEXT_PAD = 6;
 
 export const BAR_ITEM: CSSProperties = {
   boxSizing: "border-box",
   display: "flex",
   alignItems: "center",
   height: BAR_ITEM_H,
-  padding: `0 ${BAR_ITEM_PAD_X}px`,
+  padding: `0 ${BAR_TEXT_PAD}px 0 ${BAR_ICON_PAD}px`,
   border: "none",
   borderRadius: CHROME_RADIUS,
   // A hover wash, paint only: the variable is set by `[data-ptw-baritem]:hover`
