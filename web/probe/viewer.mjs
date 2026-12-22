@@ -27,7 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPayload } from "../scripts/publish.mjs";
 import {
-  checkPayload, PayloadError, PAYLOAD_VERSION, proofSlug, parseLink, formatLink,
+  checkPayload, PayloadError, PAYLOAD_VERSION, proofSlug, parseLink, formatLink, startCommentMode,
   lexPaint, GESTURES, gestureShown, gestureText, flattenTaggedText,
   HYP_MODES, LAYOUT_MODES, COMMENT_MODES, stepGoalsAfter,
 } from "./lib.mjs";
@@ -132,6 +132,9 @@ for (const layout of Object.keys(LAYOUT_MODES))
       t.eq(JSON.stringify(parseLink(formatLink(l))), JSON.stringify(l), `link ${layout}/${context}/${comments}`);
     }
 t.eq(JSON.stringify(parseLink("#file=a&layout=nonsense")), JSON.stringify({ file: "a" }), "unknown view word dropped");
+t.eq(startCommentMode("in-place"), "instead", "site.txt's comments=in-place opens the prose in place");
+t.eq(startCommentMode("narrate"), "narrate", "comments=narrate");
+t.eq(startCommentMode("nonsense"), undefined, "an unknown start word is none");
 // A link from before the classic look was removed (2026-10-28) still loads,
 // its `appearance` ignored like any other unknown key.
 t.eq(JSON.stringify(parseLink("#file=euclid&layout=spine&appearance=classic")), JSON.stringify({ file: "euclid", layout: "spine" }), "an old appearance=classic link loads, the key ignored");

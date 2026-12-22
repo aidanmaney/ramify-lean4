@@ -482,7 +482,16 @@ function template(n: TreeNode, ctx: NarrateCtx): string {
       // A program's `let` names a VALUE, and the value is the point.
       if (n.recovered)
         return clip(`Let ${flat(n.label).replace(/^let\s+/, "")}`, LINE_CAP);
-      return haveLine(n, ctx, "Write");
+      {
+        // `let x := v` / `set x := v with h`: the definition IS the sentence
+        // (it read "Write, note that x : T", the `have` template's word
+        // misplaced, and the value went missing)
+        const body = flat(n.label).replace(/^\S+\s*/, "");
+        const [def, eqn] = body.split(/\s+with\s+/);
+        if (def.includes(":="))
+          return clip(`Let ${def}${eqn ? `, with ${eqn} for the equation` : ""}`, LINE_CAP);
+      }
+      return haveLine(n, ctx, "Let");
 
     case "obtain": {
       const pats = casePatterns(n, ctx);

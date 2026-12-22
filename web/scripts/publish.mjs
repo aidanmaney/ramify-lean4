@@ -84,6 +84,7 @@ function parseArgs(argv) {
     /** The proof a file's card opens and pictures, by source path. */
     featured: new Map(),
     titles: new Map(),
+    starts: new Map(),
     /** The file (by published name) whose viewer the index opens with. */
     hero: null,
     /** The playground's theorem list (`--playground`), else null. */
@@ -134,12 +135,17 @@ function parseArgs(argv) {
         // the title stands in for the file's own on the card and in the
         // playground's picker (a ` # comment` ends the line).
         const [spec, ...titled] = line.replace(/(^|\s)#.*/, "").split(" = ");
-        const [f, proof] = spec.trim().split(/\s+/);
+        // `comments=in-place`: how that proof opens in the viewer where the
+        // link does not say (the reader can still change it)
+        const words = spec.trim().split(/\s+/);
+        const opts = new Map(words.filter((w) => w.includes("=")).map((w) => w.split("=")));
+        const [f, proof] = words.filter((w) => !w.includes("="));
         if (!f) continue;
         const abs = path.resolve(path.dirname(list), f);
         o.files.push(abs);
         if (unlisted) o.unlisted.add(abs);
         if (proof) o.featured.set(abs, proof);
+        if (opts.has("comments")) o.starts.set(abs, { comments: opts.get("comments") });
         const title = titled.join(" = ").trim();
         if (title) o.titles.set(abs, title);
       }
@@ -555,11 +561,20 @@ function bakeOf(file, name, o) {
  Returns null, or what went wrong. */
 async function replaySolution(lib, bake, source) {
   const at = source.indexOf(":= by");
-  const lines = source
-    .slice(at + 5)
-    .split("\n")
-    .map((l) => l.replace(/--.*$/, "").replace(/^\s*·\s*/, "").trim())
-    .filter(Boolean);
+  // one entry per tactic: a line indented past the previous tactic's own
+  // column continues it (`have h : t :=` with its term on the next line)
+  const items = [];
+  for (const raw of source.slice(at + 5).split("\n")) {
+    const code = raw.replace(/--.*$/, "");
+    if (!code.trim()) continue;
+    const indent = code.search(/\S/);
+    const bullet = /^\s*·\s*/.exec(code);
+    const text = code.slice(bullet ? bullet[0].length : 0).trim();
+    const prev = items[items.length - 1];
+    if (prev && !bullet && indent > prev.col) prev.text += ` ${text}`;
+    else items.push({ col: bullet ? bullet[0].length : indent, text });
+  }
+  const lines = items.map((i) => i.text).filter(Boolean);
   const t = lib.loadTable(lib.checkBake(bake));
   const answer = lib.makeAnswer([lib.bakedEngine(t)]);
   const attempts = [];
@@ -732,6 +747,12 @@ export async function publish(o) {
     if (payload.proofs.length === 0) {
       console.warn(`${display}: no proofs harvested — skipped`);
       continue;
+    }
+    const start = o.starts.get(file);
+    if (start) {
+      const featured = o.featured.get(file);
+      const r = payload.proofs.find((x) => x.name === featured) ?? payload.proofs[0];
+      r.start = start;
     }
     const json = JSON.stringify(payload);
     fs.writeFileSync(path.join(o.out, "data", `${name}.json`), json);

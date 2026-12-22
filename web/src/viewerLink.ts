@@ -63,3 +63,9 @@ export function formatLink(link: ViewerLink): string {
   const s = q.toString();
   return s ? `#${s}` : "";
 }
+
+/** A proof's own starting comment mode, as the site list names it
+ (`comments=in-place`, publish.mjs) and the payload carries it: the mode's
+ word, a hyphen for a space. Unknown words read as none. */
+export const startCommentMode = (word: string | undefined): CommentMode | undefined =>
+  word ? byName(COMMENT_MODES, word.replace(/-/g, " ")) : undefined;

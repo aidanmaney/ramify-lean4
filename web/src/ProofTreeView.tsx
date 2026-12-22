@@ -3144,7 +3144,17 @@ export default function ProofTreeView({
   const applyCommentMode = (v: CommentMode) => {
     setCommentMode(v);
     persist("comments", v);
-    showToast(`Comments: ${COMMENT_MODES[v].name}`);
+    // narrate writes a line only where the author wrote none, so on a fully
+    // commented proof it changes nothing: say so, rather than seem broken
+    // (owner, 2026-12-22, on the prime reciprocals: "nothing happens")
+    const added = v === "narrate" ? narrationOf(baseNodes, treeNodes).text.size : -1;
+    showToast(
+      added === 0
+        ? `Comments: narrate — every step already has a comment`
+        : added > 0
+          ? `Comments: narrate — ${added} step${added === 1 ? "" : "s"} without a comment ${added === 1 ? "gets" : "get"} a generated line (∴)`
+          : `Comments: ${COMMENT_MODES[v].name}`,
+    );
   };
   // ONE applier for every reading option (the table is experience.ts's
   // `READING_OPTIONS`): the setter, then the toast in the bar's own

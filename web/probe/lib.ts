@@ -27,7 +27,7 @@ export * from "../src/matrixScenes";
 export * from "../src/matrixCells";
 // The static viewer's pure modules (`probe viewer`).
 export { checkPayload, PayloadError, PAYLOAD_VERSION, proofSlug } from "../src/viewerPayload";
-export { parseLink, formatLink } from "../src/viewerLink";
+export { parseLink, formatLink, startCommentMode } from "../src/viewerLink";
 export { lexPaint } from "../src/sourceLex";
 export { GESTURES, gestureShown, gestureText } from "../src/gestures";
 export { flattenTaggedText } from "../src/taggedText";

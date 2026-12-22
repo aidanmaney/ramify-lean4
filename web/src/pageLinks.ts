@@ -32,13 +32,17 @@ export const withoutDirectives = (src: string) =>
     .filter((l) => !/^\s*--\s*@/.test(l))
     .join("\n");
 
-/** Whether a published file and a playground file are the same proof: equal
- text, directives aside, trailing whitespace aside. A shared name is not
+/** Whether a published file shows the playground's proof: every
+ declaration of the playground file (its text after the title block, the
+ directives taken out) stands in the published file word for word, trailing
+ whitespace aside. The published file may hold more (the reading tour's
+ other theorems), never a different text of this one. A shared name is not
  enough (owner, 2026-12-22: the published Cantor was Mathlib's and the
  playground's was not). */
 export const sameProof = (published: string, playground: string) => {
   const norm = (s: string) => s.replace(/[ \t]+$/gm, "").trim();
-  return norm(published) === norm(withoutDirectives(playground));
+  const body = withoutDirectives(playground).replace(/^\s*\/-![\s\S]*?-\/\s*/, "");
+  return norm(body) !== "" && norm(published).includes(norm(body));
 };
 
 /** The published proof that IS this playground theorem, if the site has one. */
