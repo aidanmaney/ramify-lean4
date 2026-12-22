@@ -794,7 +794,7 @@ export default function ProofTreeView({
     // happens to hide nothing. And `off` is the BARE setter, not the toasting
     // `applyUpToCursor`: every entry here is a plain setter because `layerOff`
     // is called during RENDER, and `showToast` reads a ref (the react-hooks/refs
-    // taint). The band's `N below` toasts; Esc just leaves.
+    // taint). The band's `N below cursor` toasts; Esc just leaves.
     {
       id: "upTo",
       up: upToCursor,

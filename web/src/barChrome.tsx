@@ -191,7 +191,7 @@ export function StatusReadout({ info }: { info: StatusInfo }) {
       {p.below && (
         <>
           {(info.name || p.open || p.hidden) && sep}
-          {btn(p.below, "Up to cursor: {n} more below the cursor — click to draw the whole proof", info.onBelow)}
+          {btn(p.below, "Up to cursor: {n} more steps below the cursor — click to draw the whole proof", info.onBelow)}
         </>
       )}
     </span>

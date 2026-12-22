@@ -284,14 +284,14 @@ export const statusActs = (i: StatusInfo): boolean =>
   i.open > 0 || i.hidden > 0 || i.below !== null;
 
 /** The words of the status readout, each part where it is non-zero: `1 open`,
- `4 hidden`, `7 below` (the name, where there is one, leads; `5 steps` is the tip's alone). One coding for the
+ `4 hidden`, `7 below cursor` (the name, where there is one, leads; `5 steps` is the tip's alone). One coding for the
  drawn readout, its tip and its ghost. */
 export function statusParts(i: Pick<StatusInfo, "steps" | "open" | "hidden" | "below">) {
   return {
     steps: `${i.steps} ${i.steps === 1 ? "step" : "steps"}`,
     open: i.open > 0 ? `${i.open} open` : null,
     hidden: i.hidden > 0 ? `${i.hidden} hidden` : null,
-    below: i.below !== null ? `${i.below} below` : null,
+    below: i.below !== null ? `${i.below} below cursor` : null,
   };
 }
 
@@ -305,7 +305,7 @@ export function statusTip(i: StatusInfo): string {
   const acts = [
     p.open ? "open to go to the next open goal" : null,
     p.hidden ? "hidden to expand all" : null,
-    p.below ? "below to draw the whole proof" : null,
+    p.below ? "below cursor to draw the whole proof" : null,
   ].filter((x): x is string => x !== null);
   return `Status: ${text}${acts.length > 0 ? ` — click ${acts.join(", ")}` : ""}`;
 }
