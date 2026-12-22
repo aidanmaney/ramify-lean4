@@ -4524,7 +4524,8 @@ export default function ProofTreeView({
       const sx = (x: number) => (MARGIN.left + PAD_X + x) * zoom - el.scrollLeft;
       const sy = (y: number) => (MARGIN.top + PAD_Y + y) * zoom - el.scrollTop;
       const leftOf = (n: (typeof nodes)[number]) => n.x - n.data.w / 2;
-      const l = Math.max(0, sx(Math.min(...nodes.map(leftOf))));
+      const left = sx(Math.min(...nodes.map(leftOf)));
+      const l = Math.max(0, left);
       const r = Math.min(
         vw,
         sx(Math.max(...nodes.map((n) => leftOf(n) + n.data.w))),
@@ -4535,7 +4536,9 @@ export default function ProofTreeView({
         vh,
         sy(Math.max(...nodes.map((n) => n.y + inkExtent(n.data).down))),
       );
-      if (r > l) px = (l + r) / 2;
+      // A compact tree hangs from its LEFT edge, in line with the theorem:
+      // while that edge is in view it stays put and the tree grows rightward.
+      if (r > l) px = compact && left >= 0 ? left : (l + r) / 2;
       if (b > t) py = top >= 0 ? top : (t + b) / 2;
     }
     zoomAt(zoom * factor, px, py);
@@ -4557,11 +4560,17 @@ export default function ProofTreeView({
     const minLeft = Math.min(...nodes.map(leftOf));
     const maxRight = Math.max(...nodes.map((n) => leftOf(n) + effW(n)));
     const topY = Math.min(...nodes.map((n) => n.y - inkExtent(n.data).up));
-    const contentW = maxRight - minLeft + 2 * MARGIN.left;
-    const z = clampZoom(el.clientWidth / contentW);
-    const cx = (minLeft + maxRight) / 2;
+    // Compact trees keep the left edge they share with the theorem line.
+    const z = clampZoom(
+      compact
+        ? (el.clientWidth - restLeft - COMPACT_LEFT) / (maxRight - minLeft)
+        : el.clientWidth / (maxRight - minLeft + 2 * MARGIN.left),
+    );
     pendingScrollRef.current = {
-      left: (MARGIN.left + PAD_X + cx) * z - el.clientWidth / 2,
+      left: compact
+        ? (MARGIN.left + PAD_X + minLeft) * z - restLeft
+        : (MARGIN.left + PAD_X + (minLeft + maxRight) / 2) * z -
+          el.clientWidth / 2,
       top: (MARGIN.top + PAD_Y + topY) * z - 24,
     };
     setZoom(z);
