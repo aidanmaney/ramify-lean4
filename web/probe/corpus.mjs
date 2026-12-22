@@ -2,14 +2,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { proofToTree, createLayoutEngine, layoutArgs } from "./lib.mjs";
+import { proofToTree, createLayoutEngine, layoutArgs, parseNdjson } from "./lib.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const SAMPLE = path.resolve(here, "..", "public", "sample.ndjson");
 
 /** Every record of sample.ndjson: `{file, data:{index, proof}}`. */
 export const records = () =>
-  fs.readFileSync(SAMPLE, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  parseNdjson(fs.readFileSync(SAMPLE, "utf8"));
 
 /** The base tree of record `i`, built the way the view builds it (slots on). */
 export const tree = (rec, opts = {}) =>

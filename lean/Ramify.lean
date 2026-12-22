@@ -3,6 +3,7 @@ import ProofTreeParse
 import ProofTreeComments
 import ProofTreeRecover
 import ProofTreeHarvest
+import ProofTreeWire
 import ProofWidgets.Component.Basic
 import ProofWidgets.Component.Panel.Basic
 
@@ -950,8 +951,78 @@ private def realPayloadFor (doc : FileWorker.EditableDocument) (fileMap : FileMa
         lruPut proofTreeCache cacheKey real
         pure real
 
-@[server_rpc_method]
-def getProofTree (params : GetProofTreeParams) : RequestM (RequestTask ProofTreeData) := do
+/-! ## The wire
+
+`ProofTreeData` is the server's working record — the cf machinery, the caches
+and the health checks all read it. What crosses to the client is
+`ProofTreeWire`: the v2 payload (ProofTreeWire.lean) built from it by the SAME
+`Wire.build` + `Wire.fold` the CLI runs, plus the parts that are not plain data
+— the tagged goals (their ids rewritten to v2's by `wireTagged`) and the token
+hovers, which hold RPC references — and the counterfactual's draft, which
+belongs to the request rather than to the proof. -/
+
+/-- The plain half of the working record, in the sidecar shape `Wire.fold`
+reads — the CLI's `resultToJson` fields, plus the widget groups. -/
+def ProofTreeData.plainJson (d : ProofTreeData) : Json := Id.run do
+  let mut kvs : Array (String × Json) := #[
+    ("comments", toJson d.comments), ("tacticEdits", toJson d.tacticEdits),
+    ("deleteSlots", toJson d.deleteSlots), ("holes", toJson d.holes),
+    ("calcChains", toJson d.calcChains), ("calcRelations", toJson d.calcRelations),
+    ("termLedgers", toJson d.termLedgers), ("haveUses", toJson d.haveUses),
+    ("lemmaRefs", toJson d.lemmaRefs), ("diagnostics", toJson d.diagnostics),
+    ("declHeader", toJson d.declHeader), ("declHeaderTokens", toJson d.declHeaderTokens)]
+  if let some ob := d.openBlock then kvs := kvs.push ("openBlock", toJson ob)
+  for (k, p?) in [("declHeaderStart", d.declHeaderStart),
+      ("declHeaderNameStop", d.declHeaderNameStop),
+      ("declHeaderSigStop", d.declHeaderSigStop),
+      ("declHeaderBodyStop", d.declHeaderBodyStop)] do
+    if let some p := p? then kvs := kvs.push (k, toJson p)
+  return Json.mkObj kvs.toList
+
+/-- What `getProofTree` sends. -/
+structure ProofTreeWire where
+  /-- The v2 payload; `{}` where there is no proof here. -/
+  proof       : Json := Json.mkObj []
+  /-- Lean's own interactive goals, `goalId`/`mvarId` as v2 `g` ids and each
+  bundle's `fvarIds` as `h` ids, so a tagged print finds its line by id. -/
+  taggedGoals : Array TaggedGoalEntry := #[]
+  tokenInfos  : Array TacticTokenInfo := #[]
+  proofId     : String := ""
+  tacticNames : Array String := #[]
+  cfLine        : Option Nat := none
+  cfStubPos     : Option Lsp.Position := none
+  cfDraft       : Option String := none
+  cfDraftCol    : Option Nat := none
+  cfDraftTokens : Array TacticToken := #[]
+  cfDraftInfos  : Array TacticTokenInfo := #[]
+  cfPending     : Bool := false
+  deriving Server.RpcEncodable
+
+/-- The tagged goals with v2's ids (`Wire.remapTagged`, typed). -/
+def wireTagged (b : Wire.Built) (entries : Array TaggedGoalEntry) :
+    Array TaggedGoalEntry :=
+  entries.filterMap fun e => do
+    let g ← b.goalAt[e.goalId]?
+    let hyps := e.goal.hyps.map fun h =>
+      { h with fvarIds := h.fvarIds.map fun fv =>
+          match b.hypOf[fv.name.toString]? with
+          | some n => ⟨Name.mkSimple (Wire.hypRef n)⟩
+          | none => fv }
+    return { goalId := g, goal := { e.goal with hyps, mvarId := ⟨Name.mkSimple g⟩ } }
+
+def ProofTreeData.toWire (d : ProofTreeData) : ProofTreeWire :=
+  let base : ProofTreeWire := {
+    tokenInfos := d.tokenInfos, proofId := d.proofId, tacticNames := d.tacticNames
+    cfLine := d.cfLine, cfStubPos := d.cfStubPos, cfDraft := d.cfDraft
+    cfDraftCol := d.cfDraftCol, cfDraftTokens := d.cfDraftTokens
+    cfDraftInfos := d.cfDraftInfos, cfPending := d.cfPending }
+  if d.steps.isEmpty && d.openBlock.isNone then base else
+  let b := Wire.build d.steps d.allGoals d.branches d.hypOrigins d.recovered d.deleteSlots
+    (d.declRange.map fun dr => ⟨dr.start, dr.stop⟩)
+    (if d.proofId.startsWith "@" then none else some d.proofId)
+  { base with proof := Wire.fold b d.plainJson, taggedGoals := wireTagged b d.taggedGoals }
+
+def getProofTreeData (params : GetProofTreeParams) : RequestM (RequestTask ProofTreeData) := do
   let doc ← readDoc
   let fileMap : FileMap := doc.meta.text
   let withCf (real : ProofTreeData) : RequestM (RequestTask ProofTreeData) :=
@@ -976,6 +1047,10 @@ def getProofTree (params : GetProofTreeParams) : RequestM (RequestTask ProofTree
 
         if real.steps.isEmpty && real.openBlock.isNone then atCursor
         else withCf real)
+
+@[server_rpc_method]
+def getProofTree (params : GetProofTreeParams) : RequestM (RequestTask ProofTreeWire) := do
+  return (← getProofTreeData params).mapCheap (·.map ProofTreeData.toWire)
 
 /-! ## B4 — automation traces, on demand
 

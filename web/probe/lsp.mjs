@@ -96,6 +96,8 @@ import {
   lintsByNode,
   lintFix,
   lintName,
+  readRecord,
+  fromRpc,
 } from "./lib.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -146,7 +148,7 @@ const { sessionId } = await request("$/lean/rpc/connect", { uri });
 async function call(line, character) {
   const t = Date.now();
   const r = await request("$/lean/rpc/call", { textDocument: { uri }, position: { line, character }, sessionId, method: "ProofTree.getProofTree", params: { pos: { uri, line, character }, cf: flags.cf !== "0" } });
-  return { ms: Date.now() - t, r };
+  return { ms: Date.now() - t, r: fromRpc(r) };
 }
 const row = (line, character, { ms, r }) => ({
   at: `${line}:${character}`, ms, proofId: r.proofId ?? "", steps: r.steps?.length ?? 0, goals: r.allGoals?.length ?? 0,
@@ -202,7 +204,7 @@ const editRows = (r) => {
 const wirePayloads = [];
 async function wireCompare(live) {
   const out = execFileSync("lake", ["env", path.join(leanDir, ".lake/build/bin/ppharness"), abs, "--widget-data"], { cwd: leanDir, encoding: "utf8", maxBuffer: 1 << 30 });
-  const cli = out.split("\n").filter(Boolean).map((l) => JSON.parse(l).data.proof);
+  const cli = out.split("\n").filter(Boolean).map((l) => readRecord(JSON.parse(l)).data.proof);
   const flat = (t) => (!t ? "" : "text" in t ? t.text : "append" in t ? t.append.map(flat).join("") : flat(t.tag[1]));
   const le = (a, b) => a.line < b.line || (a.line === b.line && a.character <= b.character);
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -239,9 +241,12 @@ async function wireCompare(live) {
     const checks = c ? {
       edits: same(r.tacticEdits, c.tacticEdits),
       header: ["declHeader", "declHeaderTokens", "declHeaderStart", "declHeaderNameStop", "declHeaderSigStop", "declHeaderBodyStop"].every((k) => same(r[k], c[k])),
-      diagnostics: same(diags, c.diagnostics),
+      diagnostics: same(diags, c.diagnostics ?? []),
       hovers: same(hoversOf(r), hoversOf(c)),
       goals: same(goalsOf(r), goalsOf(c)),
+      // One wire format, so the two records name goals and hypotheses alike
+      // (`g<n>`, `h<n>`) and build the same tree, ids and all.
+      tree: same(proofToTree(r, { slots: r.deleteSlots }), proofToTree(c, { slots: c.deleteSlots })),
     } : { record: false };
     if (c) {
       const at = r.declRange.start;

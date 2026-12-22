@@ -87,9 +87,12 @@ manifest=(
   ext/ramify/CHANGELOG.md
   ext/ramify/extension.js
   ext/ramify/package.json
+  lean/ProofTreeBake.lean
   lean/ProofTreeComments.lean
   lean/ProofTreeRecover.lean
   lean/ProofTreeHarvest.lean
+  lean/ProofTreeParse.lean
+  lean/ProofTreeWire.lean
   lean/Ramify.lean
   web/dist/proofTreeWidget.js
 )

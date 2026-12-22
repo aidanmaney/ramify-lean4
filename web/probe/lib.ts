@@ -48,3 +48,4 @@ export * from "../src/playgroundText";
 export * from "../src/nameCases";
 export * from "../src/nameCasesMove";
 export * from "../src/searchFix";
+export * from "../src/wire";

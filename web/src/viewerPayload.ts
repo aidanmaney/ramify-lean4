@@ -2,10 +2,12 @@
 //
 //   { version, file, source, hovers, proofs: [{ name, index, proof }] }
 //
-// `proof` is the CLI record (`ppharness --widget-data`): today's NDJSON proof
-// plus the widget-only groups, with tagged goals and token hovers BAKED — every
-// tag carries `{h}`, an index into the file's `hovers` table, where the RPC
-// would carry a reference the infoview resolves on hover. `web/scripts/
+// `proof` is the CLI record (`ppharness --widget-data`): the wire, v2
+// (web/src/wire.ts), with tagged goals and token hovers BAKED under `rich` —
+// every tag carries `{h}`, an index into the file's `hovers` table, where the
+// RPC would carry a reference the infoview resolves on hover. `checkPayload`
+// reads each proof off the wire (`fromWire`) once, so the page holds the
+// working record the view takes. `web/scripts/
 // publish.mjs` builds it and interns the hovers per FILE (a docstring that
 // three proofs hover is stored once).
 //
@@ -13,10 +15,11 @@
 // says so plainly otherwise, rather than drawing a payload it misreads.
 import type { RawDiagnostic } from "./diagnostics";
 import type { Proof } from "./paperproof";
+import { fromWire, isWire } from "./wire";
 import type { LabelToken, TacticToken, TacticTokenInfoOf } from "./tacticCore";
 import type { TaggedGoalEntryOf } from "./taggedCore";
 
-export const PAYLOAD_VERSION = 1;
+export const PAYLOAD_VERSION = 2;
 
 /** A baked tag: the popup it shows and, on a goal, its diff status. */
 export interface BakedTag {
@@ -102,7 +105,12 @@ export function checkPayload(raw: unknown): ViewerPayload {
     throw new PayloadError(
       "The proof data is missing its file, source, hovers or proofs.",
     );
-  return p as ViewerPayload;
+  const proofs = (p.proofs as { proof: unknown }[]).map((r) => {
+    if (!isWire(r.proof))
+      throw new PayloadError("A proof in the data is not in wire format 2.");
+    return { ...r, proof: fromWire(r.proof) as ViewerProofData };
+  });
+  return { ...p, proofs } as ViewerPayload;
 }
 
 /** The id a proof is linked and stashed by: its name, else `@<index>`. */

@@ -54,6 +54,7 @@ import {
   headWord,
   proofTitle,
   AUTOMATION_CANDIDATES,
+  parseNdjson,
 } from "./lib.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -86,12 +87,7 @@ function extraRecords() {
       );
     fs.writeFileSync(EXTRA_OUT, out.split(`${repo}/`).join(""));
   }
-  return fs
-    .readFileSync(EXTRA_OUT, "utf8")
-    .trim()
-    .split("\n")
-    .filter((l) => l)
-    .map((l) => JSON.parse(l));
+  return parseNdjson(fs.readFileSync(EXTRA_OUT, "utf8"));
 }
 
 /* ── The source lookup, as `probe rewrite` does it ────────────────────────── */

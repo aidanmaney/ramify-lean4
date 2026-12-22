@@ -63,7 +63,7 @@ const web = path.resolve(here, "..");
 const repo = path.resolve(web, "..");
 const leanDir = path.join(repo, "lean");
 
-export const PAYLOAD_VERSION = 1;
+export const PAYLOAD_VERSION = 2;
 
 // ---------------------------------------------------------------- arguments
 
@@ -225,19 +225,24 @@ export function buildPayload(ndjson, displayPath, source) {
     if (!line.trim()) continue;
     const { data } = JSON.parse(line);
     const proof = data.proof;
-    const local = proof.hovers ?? [];
-    delete proof.hovers;
+    // The payload carries the wire (lean/ProofTreeWire.lean) as it came;
+    // the baked rich text is under `rich`.
+    if (proof.v !== 2)
+      throw new Error(`${displayPath}: a record is not wire v2 — it predates lean/ProofTreeWire.lean; delete the --cache file and publish again`);
+    const rich = proof.rich ?? {};
+    const local = rich.hovers ?? [];
+    delete rich.hovers;
     const remap = (tag) => {
       if (tag && typeof tag.h === "number") tag.h = intern(local[tag.h] ?? {});
     };
-    for (const g of proof.taggedGoals ?? []) {
+    for (const g of rich.taggedGoals ?? []) {
       eachTag(g.goal.type, remap);
       for (const h of g.goal.hyps ?? []) {
         eachTag(h.type, remap);
         eachTag(h.val, remap);
       }
     }
-    for (const t of proof.tokenInfos ?? []) eachTag(t.code, remap);
+    for (const t of rich.tokenInfos ?? []) eachTag(t.code, remap);
     proofs.push({ name: data.name ?? null, index: data.index, proof });
   }
   return { version: PAYLOAD_VERSION, file: displayPath, source, hovers: table, proofs };
