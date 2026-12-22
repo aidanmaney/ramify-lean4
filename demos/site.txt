@@ -5,27 +5,32 @@
 # `<file> <proof>` names the proof the card opens and pictures (else the
 # file's longest); ` = Title` after it is the card's title where the file's
 # own is long; `@hero <name>` is the picture the index opens with.
+# Eight cards, best known and most accessible first (owner, 2026-12-22). What
+# follows `@unlisted` is published without a card, so its links keep working.
 
 @hero Cantor
 
 ReadingTour.lean                          tour_reading            # how to read a tree
-recent/Jacobian.lean                      jacobian_conjecture = The Jacobian conjecture is false
 Irrationality.lean                        sqrt_two_irrational     # √2, and an irrational power that is rational
 Cantor.lean                               cantor                  # the diagonal argument
 Euclid.lean                               infinitude_of_primes = Infinitely many primes
+
+## From Mathlib
+mathlib-archive/SumOfPrimeReciprocalsDiverges.lean  Real.tendsto_sum_one_div_prime_atTop = The prime reciprocals diverge
+mathlib-archive/Konigsberg.lean           not_isEulerian = The bridges of Königsberg
+mathlib-archive/PerfectNumbers.lean       even_and_perfect_iff = Perfect numbers
+mathlib-archive/GrothendieckPower.lean    counterexample = Grothendieck's question
+
+@unlisted
+recent/Jacobian.lean                      jacobian_conjecture = The Jacobian conjecture is false
 Induction.lean                            two_pow_mul_odd         # Gauss, Bernoulli, strong induction
 Limits.lean                               convergesTo_unique      # ε–N: sums of limits, uniqueness
 Groups.lean                               mul_comm_of_sq_eq_one   # calc chains from the group axioms
 SchroederBernstein.lean                   sb_injective = Schröder–Bernstein, from the ground up
 recent/Hajos.lean                         not_colorable_seven = Hajós' conjecture is false
 recent/TwoErrorRank.lean                  row_bound = A rank bound from arithmetic tensor geometry
-
-## From Mathlib
-mathlib-archive/Konigsberg.lean           not_even_degree_iff = The bridges of Königsberg
-mathlib-archive/InverseTriangleSum.lean = Reciprocals of the triangular numbers
 mathlib-archive/BirthdayProblem.lean      birthday_measure = The birthday problem
-mathlib-archive/PerfectNumbers.lean       eq_two_pow_mul_odd = Perfect numbers
+mathlib-archive/InverseTriangleSum.lean = Reciprocals of the triangular numbers
 mathlib-archive/HeronsFormula.lean = Heron's formula
 mathlib-archive/AscendingDescendingSequences.lean   erdos_szekeres
-mathlib-archive/SumOfPrimeReciprocalsDiverges.lean  Real.tendsto_sum_one_div_prime_atTop = The prime reciprocals diverge
 mathlib-archive/ZagierTwoSquares.lean     Nat.Prime.sq_add_sq' = Fermat's two squares, Zagier's proof

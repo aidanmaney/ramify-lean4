@@ -45,7 +45,8 @@ Each file's leading `/-! # Title … -/` block gives its card's title (a
 copyright header before it is skipped) and its first paragraph the card's
 tooltip. A line may name the proof the card opens and pictures
 (`Cantor.lean cantor`; otherwise the file's longest), and `@hero <name>` the
-file whose viewer the index opens with.
+file whose viewer the index opens with. Files after a line `@unlisted` are
+published without a card.
 
 The pictures are the viewer's own rendering: `scripts/thumbs.mjs [site]`
 (the second half of `publish:site`) serves the site on loopback and, in
@@ -213,10 +214,9 @@ Latin only, so Lean text keeps the code font), big centred titles in one blue
 (`--title`, large text only; `--link` is the same hue at 4.5:1), grey text on
 white, and no buttons: each picture's link is a line of text under it. The
 face is the LIGHT weight (300) throughout, and the two big pictures are framed
-as the gallery cards are (hairline, 12px corners, soft shadow). The gallery shows THREE cards and a PILE (the next cards'
-pictures as rounded, shadowed cards fanned out behind one another, "N more"); pressing the pile deals the
-rest out with their headings. The `piled` class is set by script, so with no
-script every card is there.
+as the gallery cards are (hairline, 12px corners, soft shadow). The gallery is eight
+cards, all shown, best known first; what `demos/site.txt` lists after `@unlisted` has no card
+and no row in the picker, but its pages are published, so old links open.
 
 The page opens in layout `wide`, context `diff`, one rail zoom step in
 (`initialZoom` 1.25); the reader's own layout, context and comments ride the

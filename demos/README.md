@@ -1,7 +1,8 @@
 # Demo proofs for the Ramify website
 
 The proofs the static viewer publishes (`docs/viewer.md`). `site.txt` lists them
-in index order, in groups; publish with
+in index order, in groups: eight have cards, best known first, and the files
+after `@unlisted` are published without one. Publish with
 
 ```bash
 cd web && npm run publish:site      # → ../site/, then deploy it to gh-pages
@@ -20,7 +21,9 @@ cd web && npm run publish:site      # → ../site/, then deploy it to gh-pages
   sources and what changed are in each header and in `NOTICE`.
 - **`mathlib-archive/`** — unedited copies of real community proofs from
   Mathlib's `Archive/` (Freek Wiedijk's 100 theorems), Apache-2.0, headers
-  intact; see `NOTICE`. Before adding one, check it draws with no goal
+  intact; and from its `Counterexamples/`, `GrothendieckPower`, a 2026 answer to
+  a question of Grothendieck found and formalized with AI assistants. See
+  `NOTICE`. Before adding one, check it draws with no goal
   counted open: a closing macro (`rwa`, `simpa … using`, `conv`) used to leave
   such goals, fixed on `dev` ("Goals the elaborator closed are not open").
 

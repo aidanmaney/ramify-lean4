@@ -30,7 +30,8 @@
 //                     after ` = `, the card's title where the file's own is
 //                     long (`Euclid.lean infinitude_of_primes = Infinitely
 //                     many primes`); `@hero <name>` is the file the index
-//                     opens with
+//                     opens with, and what follows a line `@unlisted` is
+//                     published without a card (its old links keep working)
 //   --cache DIR       keep each file's ppharness output in DIR/<name>.ndjson and
 //                     reuse it while it is newer than the source (iteration)
 //   --ndjson F=SRC    use an existing ppharness --widget-data output F for the
@@ -78,6 +79,8 @@ function parseArgs(argv) {
     files: [],
     /** Index-page group headings, keyed by the index of the first file. */
     groups: new Map(),
+    /** Sources published without a card (after `@unlisted`), by path. */
+    unlisted: new Set(),
     /** The proof a file's card opens and pictures, by source path. */
     featured: new Map(),
     titles: new Map(),
@@ -107,6 +110,7 @@ function parseArgs(argv) {
     else if (a === "--list") {
       // One source per line, relative to the list; `#` starts a comment.
       const list = path.resolve(val());
+      let unlisted = false;
       for (const line of fs.readFileSync(list, "utf8").split("\n")) {
         // `## Heading` starts a group on the index page.
         const g = /^##\s+(.+)$/.exec(line.trim());
@@ -120,6 +124,12 @@ function parseArgs(argv) {
           o.hero = h[1];
           continue;
         }
+        // `@unlisted`: the rest is published, with no card on the index and
+        // no row in the playground's picker.
+        if (line.trim() === "@unlisted") {
+          unlisted = true;
+          continue;
+        }
         // `<file.lean> [proof] [= Title]`: the proof names the file's card,
         // the title stands in for the file's own on the card and in the
         // playground's picker (a ` # comment` ends the line).
@@ -128,6 +138,7 @@ function parseArgs(argv) {
         if (!f) continue;
         const abs = path.resolve(path.dirname(list), f);
         o.files.push(abs);
+        if (unlisted) o.unlisted.add(abs);
         if (proof) o.featured.set(abs, proof);
         const title = titled.join(" = ").trim();
         if (title) o.titles.set(abs, title);
@@ -345,35 +356,14 @@ function indexPage(entries, hero, pg = null) {
     ? `<a class="hero" href="playground.html?start=almost">${pic("playground", "The playground: a proof tree with one goal still open")}<span class="open">Open the playground</span></a>
 ${vscode}`
     : vscode;
-  // THE GALLERY IS THREE CARDS AND A PILE (owner, 2026-12-22: "only show 3-4
-  // then kinda stack the rest like [ ] [ ] [ ]]]"). The pile is a button
-  // drawn as the next cards' pictures lying behind one another; pressing it
-  // deals the rest out, headings and all. The `piled` class is set by script,
-  // so without script every card is simply there.
-  const SHOWN = 3;
-  const rest = entries.slice(SHOWN);
-  const pile =
-    rest.length > 1
-      ? `<button class="pile" type="button" aria-label="Show ${rest.length} more">
-<span class="sheets">${rest
-          .slice(0, 4)
-          .reverse()
-          .map((e) => `<span class="sheet">${pic(e.name, "")}</span>`)
-          .join("")}</span>
-<span class="cap"><span class="t">${rest.length} more</span></span></button>`
-      : "";
-  let seen = 0;
-  const body = `<div class="gallery" id="gallery">
+  // THE GALLERY IS SHORT AND ALL SHOWN (owner, 2026-12-22: "less is more …
+  // I'd rather cut proofs than show off un-elucidating stuff"), best known and
+  // most accessible first. What was cut is `@unlisted` in the list.
+  const body = `<div class="gallery">
 ${groups
-  .map((g) => {
-    const from = seen;
-    seen += g.items.length;
-    const cards = g.items.map((e, i) => (from + i >= SHOWN && pile ? card(e).replace('<div class="card">', '<div class="card more">') : card(e)));
-    if (pile && from < SHOWN && seen > SHOWN) cards.splice(SHOWN - from, 0, pile);
-    return `${g.head ? `<h2${from >= SHOWN && pile ? ' class="more"' : ""}>${inlineMd(g.head)}</h2>\n` : ""}<div class="grid${pg ? " small" : ""}${from >= SHOWN && pile ? " more" : ""}">\n${cards.join("\n")}\n</div>`;
-  })
+  .map((g) => `${g.head ? `<h2>${inlineMd(g.head)}</h2>\n` : ""}<div class="grid${pg ? " small" : ""}">\n${g.items.map(card).join("\n")}\n</div>`)
   .join("\n")}
-</div>${pile ? `\n<script>(function(){var g=document.getElementById("gallery");g.classList.add("piled");g.querySelector(".pile").onclick=function(){g.classList.remove("piled")}})()</script>` : ""}`;
+</div>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -415,27 +405,9 @@ h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 300; color: var(--title);
 .grid.small { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .grid.small .thumb { height: 150px; }
 .card { position: relative; }
-.thumb, .sheet { border: 1px solid var(--line); border-radius: 12px; box-sizing: border-box; background: var(--page-bg); box-shadow: var(--card-shadow); }
+.thumb { border: 1px solid var(--line); border-radius: 12px; box-sizing: border-box; background: var(--page-bg); box-shadow: var(--card-shadow); }
 .go .thumb { transition: transform .2s, box-shadow .2s; }
 .go:hover .thumb, .go:focus-visible .thumb { transform: translateY(-3px); box-shadow: var(--card-lift); }
-.pile { display: none; align-self: start; width: 100%; font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-align: center; }
-.piled .more { display: none; }
-.piled .pile { display: block; }
-.piled .grid, .piled .grid.small { grid-template-columns: repeat(4, 1fr); }
-@media (max-width: 700px) { .piled .grid, .piled .grid.small { grid-template-columns: repeat(2, 1fr); } }
-/* The pile: the next cards, same size, each a little further right and a
-   little smaller than the one in front, so their rounded edges fan out. */
-.sheets { display: block; position: relative; height: 150px; }
-.sheet { position: absolute; inset: 0 30px 0 0; overflow: hidden; transform-origin: 100% 50%; transition: transform .25s; }
-.sheet:nth-last-child(2) { transform: translateX(11px) scale(.93); }
-.sheet:nth-last-child(3) { transform: translateX(21px) scale(.86); }
-.sheet:nth-last-child(4) { transform: translateX(30px) scale(.79); }
-.pile:hover .sheet:nth-last-child(1), .pile:focus-visible .sheet:nth-last-child(1) { transform: translate(-3px, -3px); }
-.pile:hover .sheet:nth-last-child(2), .pile:focus-visible .sheet:nth-last-child(2) { transform: translateX(14px) scale(.93); }
-.pile:hover .sheet:nth-last-child(3), .pile:focus-visible .sheet:nth-last-child(3) { transform: translateX(27px) scale(.86); }
-.pile:hover .sheet:nth-last-child(4), .pile:focus-visible .sheet:nth-last-child(4) { transform: translateX(39px) scale(.79); }
-.sheet img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-.sheet .dk { display: none; }
 .go { display: block; text-decoration: none; }
 .thumb { display: block; height: 220px; overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: object-position 4s ease-in-out; }
@@ -450,7 +422,7 @@ h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 300; color: var(--title);
 .dl:hover { color: var(--link); }
 footer { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; color: var(--dim); font-size: 15px; text-align: center; }
 footer a { color: inherit; }
-@media (prefers-reduced-motion: reduce) { .thumb img, .go .thumb, .sheet { transition: none !important; } .go:hover .thumb img { object-position: 50% 0; } }
+@media (prefers-reduced-motion: reduce) { .thumb img, .go .thumb { transition: none !important; } .go:hover .thumb img { object-position: 50% 0; } }
 @media (hover: none) { .dl { opacity: 1; } }
 </style>
 </head>
@@ -779,6 +751,7 @@ export async function publish(o) {
     pendingGroup = null;
     entry.featured = featuredProof(payload, o.featured.get(file), display);
     if (o.titles.get(file)) entry.title = o.titles.get(file);
+    if (o.unlisted.has(file)) entry.unlisted = true;
     entries.push(entry);
   }
   const hero = entries.find((e) => e.name === o.hero) ?? entries[0];
@@ -793,7 +766,7 @@ export async function publish(o) {
       g = e.group ?? g;
       const doc = fileDoc(e.payload.source);
       const title = (e.title ?? (doc ? doc.title : e.payload.file)).replace(/[`*]/g, "");
-      return { name: e.name, proof: e.featured, title, ...(g ? { group: g } : {}) };
+      return { name: e.name, proof: e.featured, title, ...(g && !e.unlisted ? { group: g } : {}), ...(e.unlisted ? { unlisted: true } : {}) };
     });
     fs.writeFileSync(
       path.join(o.out, "playground", "index.json"),
@@ -802,12 +775,12 @@ export async function publish(o) {
   }
   // the index's face, self-hosted with its licence (SIL OFL 1.1) beside it
   fs.cpSync(path.join(web, "public/fonts"), path.join(o.out, "fonts"), { recursive: true });
-  fs.writeFileSync(path.join(o.out, "index.html"), indexPage(entries, hero, pg));
+  fs.writeFileSync(path.join(o.out, "index.html"), indexPage(entries.filter((e) => !e.unlisted), hero, pg));
   fs.writeFileSync(
     path.join(o.out, "cards.json"),
     JSON.stringify({
       hero: { file: hero.name, proof: hero.featured },
-      cards: entries.map((e) => ({ file: e.name, proof: e.featured })),
+      cards: entries.filter((e) => !e.unlisted).map((e) => ({ file: e.name, proof: e.featured })),
       ...(pg?.first ? { playground: { theorem: pg.first } } : {}),
     }),
   );
