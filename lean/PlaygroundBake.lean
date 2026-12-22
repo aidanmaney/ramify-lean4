@@ -91,9 +91,13 @@ partial def solutionTactics (stx : Syntax) : Array String :=
           a.getArgs.foldl (init := acc) fun acc t =>
             if t.isAtom || t.getKind == nullKind then acc
             else if t.getKind == ``Lean.cdot then go t acc
-            else match t.reprint with
-              | some txt => acc.push (normTac txt)
-              | none => acc
+            -- the tactic's own text, without its trivia: a `-- comment`
+            -- after it is not part of the tactic (reprint keeps it)
+            else match t.getSubstring? (withLeading := false) (withTrailing := false) with
+              | some sub => acc.push (normTac sub.toString)
+              | none => match t.reprint with
+                | some txt => acc.push (normTac txt)
+                | none => acc
       else args.foldl (init := acc) fun acc a => go a acc
     | _ => acc
   go stx #[] |>.filter (!isIntro ·)
