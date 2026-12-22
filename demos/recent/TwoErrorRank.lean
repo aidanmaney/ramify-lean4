@@ -3,7 +3,7 @@ Copyright (c) 2026 The two-error-rank-bounds contributors.
 Released under the MIT license, whose text is at the end of this file; see NOTICE.
 From https://github.com/huangliangmengdie/two-error-rank-bounds (Proof/Spread/ATGMinor,
 ATGLattice, ATGProject, ATGDet, ATGBound and ATGBlocks.lean, commit 3ae9e7e). Changed here:
-the six files are joined into one, without their `module` headers; five lines use the names
+the six files are joined into one, without their `module` headers; six lines use the names
 two Mathlib lemmas have in v4.37.1; and this header and the introduction were added.
 -/
 import Mathlib
