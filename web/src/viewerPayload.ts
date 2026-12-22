@@ -67,6 +67,10 @@ export interface ViewerProof {
   /** The record's index in the file (the CLI's `index`). */
   index: number;
   proof: ViewerProofData;
+  /** How this proof opens where the link does not say (demos/site.txt's
+   `comments=in-place`); the reader's own choice wins. Optional, so older
+   payloads read as before. */
+  start?: { comments?: string };
 }
 
 export interface ViewerPayload {

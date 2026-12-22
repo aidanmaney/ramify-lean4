@@ -48,7 +48,7 @@ import {
   chromeScopeProps,
   type ThemeKind,
 } from "./theme";
-import { formatLink, parseLink, type ViewerLink } from "./viewerLink";
+import { formatLink, parseLink, startCommentMode, type ViewerLink } from "./viewerLink";
 import {
   checkPayload,
   proofSlug,
@@ -448,7 +448,7 @@ function ViewerBody({
               initialView={{
                 layout: link.layout,
                 context: link.context,
-                comments: link.comments,
+                comments: link.comments ?? startCommentMode(record.start?.comments),
               }}
               onViewState={onViewState}
             />
@@ -553,6 +553,12 @@ export default function Viewer() {
   // The view reports its reading state; a value equal to the default is left
   // out of the link, so a plain link stays short. Stable, and a no-op when
   // nothing changed, so the view's report cannot loop through here.
+  const payloadNow = state.kind === "ready" ? state.payload : null;
+  // the proof's own starting comment mode (site.txt), the link's default
+  const startComments = useMemo(() => {
+    const r = payloadNow?.proofs.find((x) => proofSlug(x) === link.proof) ?? payloadNow?.proofs[0];
+    return startCommentMode(r?.start?.comments);
+  }, [payloadNow, link.proof]);
   const onViewState = useCallback(
     (s: Pick<ViewerLink, "layout" | "context" | "comments">) =>
       setLink((prev) => {
@@ -561,11 +567,11 @@ export default function Viewer() {
           layout: s.layout === "stacked" ? undefined : s.layout,
           context: s.context === PRESETS[EXPERIENCE].context ? undefined : s.context,
           comments:
-            s.comments === PRESETS[EXPERIENCE].comments ? undefined : s.comments,
+            s.comments === (startComments ?? PRESETS[EXPERIENCE].comments) ? undefined : s.comments,
         };
         return formatLink(next) === formatLink(prev) ? prev : next;
       }),
-    [],
+    [startComments],
   );
   // The hash follows what is shown (an external system: no state is set
   // here), without a history entry per click.

@@ -5,6 +5,8 @@
 # `<file> <proof>` names the proof the card opens and pictures (else the
 # file's longest); ` = Title` after it is the card's title where the file's
 # own is long; `@hero <name>` is the picture the index opens with.
+# `comments=in-place` (any Comments word, `-` for a space) after the proof is
+# how that proof opens in the viewer; the reader can still change it.
 # Eight cards, best known and most accessible first (owner, 2026-12-22). What
 # follows `@unlisted` is published without a card, so its links keep working.
 
@@ -16,7 +18,7 @@ Cantor.lean                               cantor                  # the diagonal
 Euclid.lean                               infinitude_of_primes = Infinitely many primes
 
 ## From Mathlib
-mathlib-archive/SumOfPrimeReciprocalsDiverges.lean  Real.tendsto_sum_one_div_prime_atTop = The prime reciprocals diverge
+mathlib-archive/SumOfPrimeReciprocalsDiverges.lean  Real.tendsto_sum_one_div_prime_atTop comments=in-place = The prime reciprocals diverge
 mathlib-archive/Konigsberg.lean           not_isEulerian = The bridges of Königsberg
 mathlib-archive/PerfectNumbers.lean       even_and_perfect_iff = Perfect numbers
 mathlib-archive/GrothendieckPower.lean    counterexample = Grothendieck's question
