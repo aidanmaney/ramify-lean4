@@ -613,7 +613,7 @@ export default function Viewer() {
       )}
       {payload && payload.proofs.length > 1 ? picker : null}
       {site && payload && file && (
-        <PageSwitch on="viewer" other={playSide(file, link.proof ?? payload.proofs[0]?.name ?? undefined, payload.source, site.plays)} />
+        <PageSwitch on="viewer" other={playSide(file, payload.source, site.reads, site.plays)} />
       )}
       <span className="ptw-viewer-spacer" />
       {EMBED ? null : (
@@ -702,8 +702,8 @@ export default function Viewer() {
 
 /** The switch's Playground side for this proof: the playground's own copy
  where it has one, else disabled with the reason in plain words. */
-function playSide(file: string, proof: string | undefined, source: string, plays: PlayEntry[]) {
-  const e = playFor(file, proof, plays);
+function playSide(file: string, source: string, reads: ReadEntry[], plays: PlayEntry[]) {
+  const e = playFor(file, reads, plays);
   if (e) return { href: `playground.html#t=${encodeURIComponent(e.name)}`, title: "Edit this proof in the playground" };
   return {
     href: null,

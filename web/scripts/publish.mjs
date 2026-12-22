@@ -615,6 +615,7 @@ async function publishPlayground(o) {
   const { ensureLib } = await import(pathToFileURL(path.join(web, "probe/bundle.mjs")).href);
   const lib = await import(pathToFileURL(await ensureLib()).href);
   const theorems = [];
+  const sources = new Map();
   const rows = [];
   let dataGz = 0;
   for (const file of files) {
@@ -623,6 +624,7 @@ async function publishPlayground(o) {
     if (bake.playgroundVersion !== PLAYGROUND_VERSION)
       throw new Error(`${name}: bake format ${bake.playgroundVersion}, this script writes ${PLAYGROUND_VERSION}`);
     const source = fs.readFileSync(file, "utf8");
+    sources.set(name, source);
     const broken =
       (await replaySolution(lib, bake, source)) ??
       (await replaySolutionText(lib, bake, source).then((why) => why && `as text in the editor: ${why}`));
@@ -688,7 +690,7 @@ async function publishPlayground(o) {
     if (!parts.eager.has(name)) console.log(`  ${name} (loaded on demand: vim mode) gz ${kb(gz(text))}`);
   if (dataGz > PLAYGROUND_BUDGET)
     throw new Error(`the playground's data is ${kb(dataGz)} gzipped, over the ${kb(PLAYGROUND_BUDGET)} budget — lower a theorem's @depth or drop @try lines`);
-  return { count: theorems.length, dataGz, theorems, first: theorems[0]?.name ?? null };
+  return { count: theorems.length, dataGz, theorems, sources, first: theorems[0]?.name ?? null };
 }
 
 // -------------------------------------------------------------------- main
@@ -763,12 +765,19 @@ export async function publish(o) {
   // the playground's frame). Written here, after the files are published, so
   // `--playground` alone leaves them out.
   if (pg) {
+    const { ensureLib } = await import(pathToFileURL(path.join(web, "probe/bundle.mjs")).href);
+    const lib = await import(pathToFileURL(await ensureLib()).href);
     let g = null;
     const read = entries.map((e) => {
       g = e.group ?? g;
       const doc = fileDoc(e.payload.source);
       const title = (e.title ?? (doc ? doc.title : e.payload.file)).replace(/[`*]/g, "");
-      return { name: e.name, proof: e.featured, title, ...(g && !e.unlisted ? { group: g } : {}), ...(e.unlisted ? { unlisted: true } : {}) };
+      // the playground's copy, linked ONLY where it is this proof word for
+      // word (a shared name is not enough: pageLinks.ts `sameProof`)
+      const twin = pg.sources.get(e.name);
+      const play = twin !== undefined && pg.theorems.some((t) => t.name === e.name && t.theorem === e.featured) && lib.sameProof(e.payload.source, twin) ? e.name : undefined;
+      if (twin !== undefined && !play) console.warn(`${e.name}: the playground has a theorem of this name, but not this proof — the pages are not linked`);
+      return { name: e.name, proof: e.featured, title, ...(g && !e.unlisted ? { group: g } : {}), ...(e.unlisted ? { unlisted: true } : {}), ...(play ? { play } : {}) };
     });
     fs.writeFileSync(
       path.join(o.out, "playground", "index.json"),
