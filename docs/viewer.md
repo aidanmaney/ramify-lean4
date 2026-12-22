@@ -102,28 +102,28 @@ The viewer passes **no edit hooks and no companion**. Every move that needs Lean
 
 That rule found three leaks in the `?` panel, all fixed at the gate (`gestures.ts`): the `≈` row (model polish) now needs a `polish` capability, and the background drag and `⇧F10` rows each have a reading-only wording (`unless: "flags"` / `unless: "add"`) instead of naming flag writes and chips.
 
-## The payload (format version 1)
+## The payload (format version 2)
 
 ```ts
 {
-  version: 1,
+  version: 2,
   file: "proofs/euclid.lean",           // as published
   source: "…",                          // the whole file, for the pane
   hovers: [{ expr?, type?, doc? }, …],  // every popup, interned per FILE
-  proofs: [{ name: "Nat.foo" | null, index: 3, proof: { …the CLI record… } }]
+  proofs: [{ name: "Nat.foo" | null, index: 3, proof: { v: 2, … } }]
 }
 ```
 
-`proof` is the CLI record (`ppharness`): today's NDJSON proof plus the groups only the widget used to carry —
+`proof` is the CLI record (`ppharness --widget-data`), which is THE WIRE, the same format the live RPC sends (`lean/ProofTreeWire.lean`, read by `web/src/wire.ts`): `{v: 2, decl, hyps, goals, steps, rich}`, each hypothesis printed once, each fact on the step, goal, hypothesis or declaration it is about. What the widget alone used to carry rides it too —
 
-| group | the viewer draws |
+| where | the viewer draws |
 | --- | --- |
-| `diagnostics` | error/warning ribbons, the count item, the message strip |
-| `tacticEdits` (tight ranges, verbatim text, semantic tokens) | coloured tactic labels; `»`'s tight range |
-| `declHeader`, `declHeaderTokens`, `declHeaderStart`, `…NameStop/SigStop/BodyStop` | the signature header |
-| `taggedGoals`, `tokenInfos` — **baked** | hover popups on goals, hypotheses and tactic tokens; diff washes |
+| `decl.diagnostics` | error/warning squiggles, the count item, the message strip |
+| a step's `edit` (tight range, verbatim text, semantic tokens) | coloured tactic labels; `»`'s tight range |
+| `decl.header` (`text`, `tokens`, `start`, `nameStop`, `sigStop`, `bodyStop`) | the signature header |
+| `rich.taggedGoals`, `rich.tokenInfos` — **baked** | hover popups on goals, hypotheses and tactic tokens; diff washes |
 
-The page reads exactly version 1 and refuses anything else with a sentence a reader can act on (`checkPayload`), rather than drawing a payload it misreads. Bump `PAYLOAD_VERSION` in both `web/src/viewerPayload.ts` and `web/scripts/publish.mjs` on any change a version-1 page would misread.
+`publish.mjs` moves each record's `rich.hovers` into the file's table. `checkPayload` reads every proof through `fromWire` once, so the page holds the working record the view takes. The page reads exactly version 2 (and a proof inside that is not on the wire) and refuses anything else with a sentence a reader can act on, rather than drawing a payload it misreads; `publish.mjs` refuses a `--cache` file that predates the wire. Bump `PAYLOAD_VERSION` in both `web/src/viewerPayload.ts` and `web/scripts/publish.mjs` on any change a version-2 page would misread.
 
 ### One harvest, both wires
 

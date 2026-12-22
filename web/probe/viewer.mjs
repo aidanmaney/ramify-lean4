@@ -13,7 +13,7 @@
 // (the cache is reused while it is newer than the source: delete the three
 // .ndjson files first to force a fresh elaboration).
 //
-// What it checks, per file: the payload is format version 1 and every proof
+// What it checks, per file: the payload is format version 2 and every proof
 // carries the four groups the widget used to own; every baked tag's `h`
 // indexes the file's interned `hovers`, and interning shrank the table; every
 // tagged goal reads exactly as its printed goal (else the view silently draws
@@ -63,7 +63,7 @@ for (const [name, rel] of Object.entries(FIXTURES)) {
   const ndjson = fs.readFileSync(path.join(here, "viewer", `${name}.ndjson`), "utf8");
   const source = fs.readFileSync(path.join(repo, rel), "utf8");
   const perRecord = ndjson.split("\n").filter(Boolean)
-    .reduce((n, l) => n + (JSON.parse(l).data.proof.hovers?.length ?? 0), 0);
+    .reduce((n, l) => n + (JSON.parse(l).data.proof.rich?.hovers?.length ?? 0), 0);
   const p = checkPayload(JSON.parse(JSON.stringify(buildPayload(ndjson, rel, source))));
   const lines = source.split("\n");
   t.eq(p.version, PAYLOAD_VERSION, `${name}: version`);
@@ -74,7 +74,9 @@ for (const [name, rel] of Object.entries(FIXTURES)) {
   for (const { proof, name: decl } of p.proofs) {
     proofs++;
     const who = `${name}:${decl ?? "example"}`;
-    for (const k of ["diagnostics", "tacticEdits", "taggedGoals", "tokenInfos", "declHeader"])
+    // The wire leaves an empty group out, so only what every proof has is
+    // asked for here; the counts below say the groups arrive at all.
+    for (const k of ["taggedGoals", "tokenInfos", "declHeader"])
       t.ok(k in proof, `${who}: carries ${k}`);
     t.ok(!("hovers" in proof), `${who}: per-record hovers folded into the file's`);
     // Every baked tag points into the table.
@@ -117,12 +119,15 @@ for (const [name, rel] of Object.entries(FIXTURES)) {
 }
 t.ok(goals > 0 && goalsTagged === goals, `tagged goals read as printed: ${goalsTagged}/${goals}`);
 t.ok(diags > 0, "the fixtures carry diagnostics");
+t.ok(edits > 0, "the fixtures carry tactic edits");
 
 // A payload this page cannot read is refused, with a reason.
 const refused = (raw) => { try { checkPayload(raw); return null; } catch (e) { return e instanceof PayloadError ? e.message : `wrong error: ${e}`; } };
-t.ok(/version 2.*reads version 1/.test(refused({ version: 2, file: "x", source: "", hovers: [], proofs: [] }) ?? ""), "version 2 refused by number");
+t.ok(/version 1.*reads version 2/.test(refused({ version: 1, file: "x", source: "", hovers: [], proofs: [] }) ?? ""), "version 1 refused by number");
 t.ok(/no format version/.test(refused({ file: "x", source: "", hovers: [], proofs: [] }) ?? ""), "unversioned refused");
-t.ok(/missing/.test(refused({ version: 1, file: "x" }) ?? ""), "shapeless refused");
+t.ok(/missing/.test(refused({ version: 2, file: "x" }) ?? ""), "shapeless refused");
+// A version-2 payload whose proof is not on the wire is refused too.
+t.ok(/wire format 2/.test(refused({ version: 2, file: "x", source: "", hovers: [], proofs: [{ name: null, index: 0, proof: { steps: [], allGoals: [] } }] }) ?? ""), "a v1 proof inside refused");
 
 // Deep links round trip, every view word by its bar name.
 for (const layout of Object.keys(LAYOUT_MODES))
@@ -163,3 +168,4 @@ t.eq(formatLink({ file: "euclid", layout: "spine" }), "#file=euclid&layout=spine
 
 console.log(`${proofs} proofs · ${goalsTagged}/${goals} tagged goals read as printed · ${edits} edits · ${diags} diagnostics`);
 t.done();
+

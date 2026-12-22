@@ -151,18 +151,23 @@ def widgetDataFor (env : Environment) (fileMap : FileMap) (tree : InfoTree)
     ++ opt "declHeaderSigStop" ed.declHeaderSigStop
     ++ opt "declHeaderBodyStop" ed.declHeaderBodyStop
 
-/-- `--wire2`: each record's v2 payload, its sidecars folded in from the
-finished `proof`, as `v2` beside it. -/
-def addV2 (builds : Array (Option ProofTree.Wire.Built)) (out : Array Json) :
-    Array Json :=
+/-- Each record's wire payload (ProofTreeWire.lean): the finished harvest,
+assembled in the old sidecar shape and folded into v2 as the LAST step, so
+both wires go through the one fold. `proof` is the v2 payload; with `--v1`
+the old shape stays as `proof` and v2 rides beside it as `v2` — what
+`probe wire2` compares, and the only reader of the old shape left. -/
+def addV2 (v1 : Bool) (builds : Array (Option ProofTree.Wire.Built))
+    (out : Array Json) : Array Json :=
   out.mapIdx fun i obj =>
     match builds[i]?.join, obj.getObjVal? "proof" with
-    | some b, .ok proof => obj.setObjVal! "v2" (ProofTree.Wire.fold b proof)
+    | some b, .ok proof =>
+      let v2 := ProofTree.Wire.fold b proof
+      if v1 then obj.setObjVal! "v2" v2 else obj.setObjVal! "proof" v2
     | _, _ => obj
 
 def parseSource (src : String) (fileName : String := "<ppharness>")
     (traces : Bool := false) (lint : Bool := false)
-    (widgetData : Bool := false) (wire2 : Bool := false) : IO (Array Json) := do
+    (widgetData : Bool := false) (v1 : Bool := false) : IO (Array Json) := do
 
   initSearchPath (← findSysroot)
   let inputCtx := Parser.mkInputContext src fileName
@@ -286,13 +291,12 @@ def parseSource (src : String) (fileName : String := "<ppharness>")
             else pure base
           -- The declaration's name, where it has one: what a page links to.
           let name? := ProofTree.Recover.commandStx? tree >>= ProofTree.declName?
-          -- `--wire2`: the PROTOTYPE normalised shape (ProofTreeWire.lean),
-          -- built from the same finished harvest; its sidecars are folded in
-          -- once the record is whole (after B4's traces), in `addV2`.
-          builds := builds.push (if wire2 then
-              some (ProofTree.Wire.build r branches (ProofTree.hypOrigins r.steps)
-                recov.recovered slots declRange name?)
-            else none)
+          -- The v2 payload, built from the same finished harvest; its
+          -- sidecars are folded in once the record is whole (after B4's
+          -- traces), in `addV2`.
+          builds := builds.push (some (ProofTree.Wire.build r.steps r.allGoals.toList branches
+            (ProofTree.hypOrigins r.steps) recov.recovered slots declRange
+            (name?.map (·.toString))))
           out := out.push (Json.mkObj
             ([("index", toJson idx), ("proof", proof)] ++
               (if widgetData then
@@ -302,12 +306,12 @@ def parseSource (src : String) (fileName : String := "<ppharness>")
               else [])))
     | none => pure ()
     idx := idx + 1
-  unless traces do return addV2 builds out
+  unless traces do return addV2 v1 builds out
   let all ← automationTracesFor env finalEnv fileMap fileName allSteps
-  if all.isEmpty then return addV2 builds out
+  if all.isEmpty then return addV2 v1 builds out
   -- Back onto the record each site belongs to, by its step's own start: the
   -- traces are computed once for the file and the wire is per declaration.
-  return addV2 builds <| out.mapIdx fun i obj =>
+  return addV2 v1 builds <| out.mapIdx fun i obj =>
     let owned : Array ProofTree.AutomationTrace := match starts[i]? with
       | some ps => all.filter fun t =>
           ps.any fun p => p.line == t.stepStart.line

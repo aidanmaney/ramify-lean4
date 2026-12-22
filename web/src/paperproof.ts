@@ -1,3 +1,4 @@
+import { fromWire, isWire } from "./wire";
 import type { Lint } from "./lints";
 
 export interface Hypothesis {
@@ -350,5 +351,11 @@ export function parseNdjson(text: string): ProofRecord[] {
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line.length > 0)
-    .map((line) => JSON.parse(line) as ProofRecord);
+    .map((line) => readRecord(JSON.parse(line)));
+}
+
+/** One CLI record, its proof read off the wire (v2) where it is v2. */
+export function readRecord(rec: ProofRecord): ProofRecord {
+  const p: unknown = rec.data?.proof;
+  return isWire(p) ? { ...rec, data: { ...rec.data, proof: fromWire(p) } } : rec;
 }

@@ -102,6 +102,9 @@ structure Built where
   payload : Payload
   stepAt  : Std.HashMap (Nat × Nat) String
   goalAt  : Std.HashMap String String
+  /-- A hypothesis index by the fvarId it was printed for: its FIRST entry,
+  the one a later print's `of` names. What the rich goals' `fvarIds` become. -/
+  hypOf   : Std.HashMap String Nat
 
 private def posLt (a b : Lsp.Position) : Bool :=
   a.line < b.line || (a.line == b.line && a.character < b.character)
@@ -112,12 +115,14 @@ private def nonEmpty {α} (xs : Array α) : Option (Array α) :=
   if xs.isEmpty then none else some xs
 
 /-- Build the v2 payload from one declaration's finished harvest: the parsed
-and recovered `Result`, and the sidecars v2 folds in. -/
-def build (r : Result) (branches : Array BranchInfo) (origins : Array HypOrigin)
+and recovered steps and goals (`allGoals` in the order the wire has always
+listed them, `HashSet.toList`, so both wires number orphan goals alike), and
+the sidecars v2 folds in. -/
+def build (steps : List ProofStep) (allGoals : List GoalInfo) (branches : Array BranchInfo) (origins : Array HypOrigin)
     (recovered : Array Recover.RecoveredStep) (slots : Array TacticSlot)
-    (declRange : Option Lsp.Range) (name? : Option Name) : Built := Id.run do
+    (declRange : Option Lsp.Range) (name? : Option String) : Built := Id.run do
   -- Steps in source order; ties keep the parser's order.
-  let indexed := r.steps.toArray.mapIdx fun i s => (i, s)
+  let indexed := steps.toArray.mapIdx fun i s => (i, s)
   let ordered := indexed.qsort (fun (i, a) (j, b) =>
     posLt a.position.start b.position.start
       || (a.position.start == b.position.start && i < j))
@@ -148,7 +153,7 @@ def build (r : Result) (branches : Array BranchInfo) (origins : Array HypOrigin)
   for s in steps do
     for g in [s.goalBefore] ++ s.goalsAfter ++ s.spawnedGoals do
       (goalIdx, goalPrint) := offer goalIdx goalPrint g
-  for g in r.allGoals.toList do
+  for g in allGoals do
     (goalIdx, goalPrint) := offer goalIdx goalPrint g
   let goalId (g : GoalInfo) : String := s!"g{goalIdx.getD g.id.name 0}"
   -- The goal ids the sidecars spell (`_uniq.402`, recovery's `goal_42_9`).
@@ -215,9 +220,9 @@ def build (r : Result) (branches : Array BranchInfo) (origins : Array HypOrigin)
       split }
   let stepAt : Std.HashMap (Nat × Nat) String :=
     ownerAt.fold (init := {}) fun m p i => m.insert p (stepId i)
-  return { stepAt, goalAt, payload := {
+  return { stepAt, goalAt, hypOf := firstOf, payload := {
     decl := {
-      name := name?.map (·.toString)
+      name := name?
       span := declRange.map fun d => pt d.start ++ pt d.end }
     hyps, goals, steps := out } }
 
@@ -249,9 +254,11 @@ def Payload.json (p : Payload) : Json := dropNulls (toJson p)
 
 Positions become `[line, character]`. Nothing is dropped silently: an entry
 whose key names no step or goal lands in `decl.unplaced` under its sidecar's
-name, and a sidecar this fold does not know lands in `decl.other`. The only
-groups left out are the widget's RICH text (`taggedGoals`, `tokenInfos`, the
-`hovers` table their tags index), which v2 means to serve by request. -/
+name, and a sidecar this fold does not know lands in `decl.other`. The
+widget's RICH text — `taggedGoals` (Lean's own `InteractiveGoal`, its ids
+rewritten to v2's: `remapTagged`), `tokenInfos`, and the static viewer's
+`hovers` table their baked tags index — rides apart, under `rich`: it is
+display data in Lean's shape, and on the live wire it holds RPC references. -/
 
 /-- `{line, character}` → `[line, character]`, everywhere inside a value. -/
 partial def compactPos : Json → Json
@@ -287,6 +294,29 @@ private def consumed : List String :=
   ["steps", "allGoals", "hypOrigins", "branches", "recovered", "declRange",
    "taggedGoals", "tokenInfos", "hovers"]
 
+/-- The id a client gives hypothesis `i` and goal `g`: `h<i>` / the `g` id.
+The rich goals' `fvarIds` and `mvarId` are rewritten to them, so a tagged
+print still finds its line by id. -/
+def hypRef (i : Nat) : String := s!"h{i}"
+
+/-- `taggedGoals` as v2 carries them: `goalId` a `g` id, the goal's own
+`mvarId` the same, each hypothesis bundle's `fvarIds` `h` ids. An entry for a
+goal v2 does not hold is dropped (the client could not place it either). -/
+def remapTagged (b : Built) (entries : Array Json) : Array Json :=
+  entries.filterMap fun e => do
+    let g ← (e.getObjValAs? String "goalId").toOption.bind (b.goalAt[·]?)
+    let goal := e.getObjValD "goal"
+    let hyps := (match goal.getObjVal? "hyps" with | .ok (.arr xs) => xs | _ => #[]).map
+      fun (h : Json) => match h.getObjVal? "fvarIds" with
+        | .ok (.arr ids) => h.setObjVal! "fvarIds" (.arr (ids.map fun (i : Json) =>
+            match i.getStr?.toOption.bind (b.hypOf[·]?) with
+            | some n => toJson (hypRef n)
+            | none => i))
+        | _ => h
+    let goal := (goal.setObjVal! "hyps" (.arr hyps))
+    let goal := if (goal.getObjVal? "mvarId").isOk then goal.setObjVal! "mvarId" (toJson g) else goal
+    return (e.setObjVal! "goalId" (toJson g)).setObjVal! "goal" goal
+
 /-- Fold the v1 record's sidecars into the payload (see above). -/
 def fold (b : Built) (proof : Json) : Json := Id.run do
   let base := b.payload.json
@@ -304,6 +334,13 @@ def fold (b : Built) (proof : Json) : Json := Id.run do
     | .ok g => b.goalAt[g]?
     | .error _ => none
   let some (.obj fields) := (some proof : Option Json) | return base
+  let mut rich : Array (String × Json) := #[]
+  for k in ["taggedGoals", "tokenInfos", "hovers"] do
+    match proof.getObjVal? k with
+    | .ok (.arr xs) =>
+      unless xs.isEmpty do
+        rich := rich.push (k, if k == "taggedGoals" then .arr (remapTagged b xs) else .arr xs)
+    | _ => pure ()
   for (key, val) in fields.toArray do
     if consumed.contains key then continue
     let entries := match val with | .arr xs => xs | _ => #[]
@@ -391,7 +428,8 @@ def fold (b : Built) (proof : Json) : Json := Id.run do
     decl := decl.setObjVal! "unplaced"
       (Json.mkObj (unplaced.toList.map fun (k, v) => (k, Json.arr v)))
   unless other.isEmpty do decl := decl.setObjVal! "other" (Json.mkObj other.toList)
-  return base |>.setObjVal! "decl" decl |>.setObjVal! "hyps" (.arr hyps)
+  let out := base |>.setObjVal! "decl" decl |>.setObjVal! "hyps" (.arr hyps)
     |>.setObjVal! "goals" (.arr goals) |>.setObjVal! "steps" (.arr steps)
+  return if rich.isEmpty then out else out.setObjVal! "rich" (Json.mkObj rich.toList)
 
 end ProofTree.Wire

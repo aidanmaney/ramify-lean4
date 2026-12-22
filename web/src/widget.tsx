@@ -57,6 +57,7 @@ import { WidgetBoundary } from "./errorBoundary";
 import type { HypMarkStyle } from "./theme";
 import { useOverride } from "./useOverride";
 import { hashString } from "./hash";
+import { fromRpc, type Wire } from "./wire";
 import { makeTaggedRenderers, type TaggedGoalEntry } from "./taggedRender";
 import { injectStyleOnce } from "./taggedCore";
 import { taggedSubterms } from "./taggedText";
@@ -348,6 +349,17 @@ type ProofTreeData = Proof & {
   cfPending?: boolean;
 };
 
+/** What `ProofTree.getProofTree` sends (Ramify.lean `ProofTreeWire`): the
+v2 payload plus what carries RPC references or only the live server has. */
+type ProofTreeWire = Omit<
+  ProofTreeData,
+  keyof Proof | "tacticEdits" | "diagnostics" | `declHeader${string}`
+> & {
+  proof: Wire | Record<string, never>;
+  proofId?: string;
+  tacticNames?: string[];
+};
+
 interface Settings {
   colors?: Record<string, string>;
   brackets: boolean;
@@ -604,10 +616,12 @@ export default function ProofTreeWidget(props: PanelWidgetProps) {
 
   const st = useAsyncPersistent<ProofTreeData>(
     () =>
-      rs.call<{ pos: typeof pos; cf: boolean }, ProofTreeData>(
-        "ProofTree.getProofTree",
-        { pos, cf: counterfactual },
-      ),
+      rs
+        .call<{ pos: typeof pos; cf: boolean }, ProofTreeWire>(
+          "ProofTree.getProofTree",
+          { pos, cf: counterfactual },
+        )
+        .then((w) => fromRpc(w) as ProofTreeData),
     [rs, pos.uri, pos.line, pos.character, docRev, pollRev, counterfactual],
   );
 
