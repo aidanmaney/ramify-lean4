@@ -26,8 +26,11 @@
 //   --list FILE       publish the sources FILE names, one per line, in that
 //                     order (paths relative to FILE; `#` comments) — the
 //                     site's own list is demos/site.txt; a line may name
-//                     the proof its card opens (`Cantor.lean cantor`), and
-//                     `@hero <name>` the file the index opens with
+//                     the proof its card opens (`Cantor.lean cantor`) and,
+//                     after ` = `, the card's title where the file's own is
+//                     long (`Euclid.lean infinitude_of_primes = Infinitely
+//                     many primes`); `@hero <name>` is the file the index
+//                     opens with
 //   --cache DIR       keep each file's ppharness output in DIR/<name>.ndjson and
 //                     reuse it while it is newer than the source (iteration)
 //   --ndjson F=SRC    use an existing ppharness --widget-data output F for the
@@ -77,6 +80,7 @@ function parseArgs(argv) {
     groups: new Map(),
     /** The proof a file's card opens and pictures, by source path. */
     featured: new Map(),
+    titles: new Map(),
     /** The file (by published name) whose viewer the index opens with. */
     hero: null,
     /** The playground's theorem list (`--playground`), else null. */
@@ -116,12 +120,17 @@ function parseArgs(argv) {
           o.hero = h[1];
           continue;
         }
-        // `<file.lean> [proof]`: the proof names the file's card.
-        const [f, proof] = line.replace(/#.*/, "").trim().split(/\s+/);
+        // `<file.lean> [proof] [= Title]`: the proof names the file's card,
+        // the title stands in for the file's own on the card and in the
+        // playground's picker (a ` # comment` ends the line).
+        const [spec, ...titled] = line.replace(/(^|\s)#.*/, "").split(" = ");
+        const [f, proof] = spec.trim().split(/\s+/);
         if (!f) continue;
         const abs = path.resolve(path.dirname(list), f);
         o.files.push(abs);
         if (proof) o.featured.set(abs, proof);
+        const title = titled.join(" = ").trim();
+        if (title) o.titles.set(abs, title);
       }
     }
     else if (a === "--ndjson") {
@@ -308,14 +317,14 @@ function indexPage(entries, hero, pg = null) {
     `<img class="lt" src="thumbs/${base}-light.webp" alt="${esc(alt)}" loading="lazy" onerror="this.parentNode.classList.add('none')"><img class="dk" src="thumbs/${base}-dark.webp" alt="" loading="lazy">`;
   const card = (e) => {
     const doc = fileDoc(e.payload.source);
-    const title = doc ? doc.title : e.payload.file;
+    const title = e.title ?? (doc ? doc.title : e.payload.file);
     const n = e.payload.proofs.length;
     const tip = doc?.blurb ? doc.blurb.replace(/[`*]|\]\([^)]*\)|\[/g, "") : e.payload.file;
     const dl = e.exportBytes
       ? `<a class="dl" href="export/${encodeURIComponent(e.name)}.html" download title="One-file copy (${kb(e.exportBytes)})" aria-label="Download ${esc(title)} as one file">${DOWNLOAD_SVG}</a>`
       : "";
     return `<div class="card">
-<a class="go" href="${viewHref(e.name, e.featured)}" data-read="${esc(e.name)}" title="${esc(tip)}"><span class="thumb">${pic(e.name, `The proof tree of ${e.featured}`)}</span>
+<a class="go" href="${viewHref(e.name, e.featured)}" title="${esc(tip)}"><span class="thumb">${pic(e.name, `The proof tree of ${e.featured}`)}</span>
 <span class="cap"><span class="t">${inlineMd(title)}</span>${n > 1 ? `<span class="n">${n} proofs</span>` : ""}</span></a>${dl}
 </div>`;
   };
@@ -324,29 +333,23 @@ function indexPage(entries, hero, pg = null) {
     if (e.group || groups.length === 0) groups.push({ head: e.group ?? null, items: [] });
     groups.at(-1).items.push(e);
   }
-  // The playground IS the hero where there is one: the one page where the
-  // reader writes, embedded (`?embed`: no live tier inside a frame, which
-  // cannot be cross-origin isolated, so it links out instead) and opened on
-  // the list's first theorem (Cantor). The frame is made by the script below
-  // only on a wide screen; a phone gets the picture and a link to the full
-  // page. The VS Code picture comes next, as the step after playing; the
-  // published proofs last, as more ways into the same frame (a card loads its
-  // proof there, read-only, where there is a frame — else it opens the viewer).
-  const vscode = `<a class="hero" href="${viewHref(hero.name, hero.featured)}">${pic("hero", `${hero.featured} as a Ramify tree in VS Code`)}<span class="open">Open this proof</span></a>`;
-  const first = pg?.theorems?.[0];
-  const warmups = pg ? pg.count - 1 : 0;
+  // The playground is the hero where there is one, as a PICTURE: the page on
+  // the list's first theorem (Cantor) with its proof all but finished, drawn
+  // by thumbs.mjs. Nothing on the index is live or takes input; the picture
+  // is a link into the full playground, opened in the state it shows
+  // (`?start=almost`). THE PAGE'S WHOLE PROSE is the headline, the two
+  // pictures' buttons and the cards' titles. The VS Code picture comes
+  // second and goes to the release; the published proofs last, each card
+  // opening the viewer.
+  const vscode = `<a class="hero" href="${RELEASE_URL}">${pic("hero", `${hero.featured} as a Ramify tree in VS Code`)}<span class="open">Install for VS Code</span></a>`;
   const top = pg
-    ? `<p class="lede">${first ? `<b>${inlineMd(first.title)}</b>, live. ` : ""}Type the next tactic and watch the tree grow: every goal and every error is what Lean said, with nothing to install. The menu has ${warmups > 0 ? `${warmups} warm-ups to play with, and ` : ""}every proof on this page to read, from the classics to Mathlib.</p>
-<div class="play" id="play"><a class="hero" href="playground.html" title="Type tactics under a theorem's goals: the tree grows, and every goal and error is what Lean said">${pic("playground", "The playground: a proof tree growing as tactics are typed")}<span class="open">Try it — type a tactic</span></a></div>
-<p class="sub"><a href="playground.html">Open the playground on its own page</a>, where Lean can also run in your browser and answer tactics this demo did not compute in advance.</p>
-<h2>In VS Code</h2>
-<p class="sub">The same tree lives in the Lean infoview, beside your own proofs: edit it, see diagnostics as you type, restructure with Lean checking each change. <a href="${RELEASE_URL}">Get Ramify for VS Code</a>.</p>
+    ? `<a class="hero" href="playground.html?start=almost">${pic("playground", "The playground: a proof tree with one goal still open")}<span class="open">Open the playground</span></a>
 ${vscode}`
     : vscode;
   const body = groups
     .map(
       (g) =>
-        `${g.head ? `<h${pg ? 3 : 2}>${inlineMd(g.head)}</h${pg ? 3 : 2}>\n` : ""}<div class="grid">\n${g.items.map(card).join("\n")}\n</div>`,
+        `${g.head ? `<h2>${inlineMd(g.head)}</h2>\n` : ""}<div class="grid${pg ? " small" : ""}">\n${g.items.map(card).join("\n")}\n</div>`,
     )
     .join("\n");
   return `<!doctype html>
@@ -354,7 +357,7 @@ ${vscode}`
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ramify — proofs as trees</title>
+<title>Ramify: a tree-based editor for Lean 4 proofs</title>
 <meta name="description" content="Lean 4 proofs drawn as interactive trees with Ramify.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 ${THEME_BOOT}
@@ -382,14 +385,10 @@ h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 600; letter-spacing: -.01em
 .hero .dk, .thumb .dk { display: none; }
 .hero .open { position: absolute; right: 14px; bottom: 14px; background: var(--link); color: var(--page-bg); border-radius: 6px; padding: 6px 14px; font-weight: 600; opacity: .92; }
 .hero:hover .open { opacity: 1; }
-.play { scroll-margin-top: 12px; }
-.play iframe { display: block; width: 100%; height: min(78vh, 760px); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--lift); background: var(--page-bg); }
-.sub { color: var(--dim); margin: 12px 0 0; max-width: 72ch; }
-.lede { margin: -6px 0 16px; max-width: 72ch; font-size: 16px; }
-h3 { font-size: 12px; font-weight: 600; color: var(--dim); margin: 22px 0 10px; }
-h3 + .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-h3 + .grid .thumb { height: 150px; }
-.sub + .hero { margin-top: 16px; }
+.hero + .hero { margin-top: 28px; }
+.hero + .grid { margin-top: 44px; }
+.grid.small { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.grid.small .thumb { height: 150px; }
 h2 { font-size: 13px; font-weight: 600; text-transform: none; color: var(--dim); margin: 44px 0 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
 .card { position: relative; }
@@ -420,43 +419,17 @@ footer a { color: inherit; text-decoration: underline; text-underline-offset: 2p
 <button id="theme" type="button" aria-label="Switch theme" title="Switch theme"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg></button>
 </header>
 <main>
-<h1>Lean proofs, drawn as trees.</h1>
+<h1>Ramify: a tree-based editor for Lean 4 proofs</h1>
 ${top}
-${pg ? `<h2>More proofs</h2>\n<p class="sub">Every one is also in the playground's menu, to read beside the proof you are writing.</p>\n` : ""}${body}
+${body}
 </main>
 <footer><a href="${INSTALL_URL}">Install guide</a> · <a href="${REPO_URL}">Source</a></footer>
 <script>
-(function () {
-  var p = document.getElementById("play");
-  if (!p || !matchMedia("(min-width: 900px)").matches) return;
-  var f = document.createElement("iframe");
-  f.src = "playground.html?embed";
-  f.title = "The Ramify playground";
-  f.loading = "lazy";
-  p.replaceChildren(f);
-  // A proof's card opens it in the frame (the playground's read-only pick),
-  // a modified click still opens the viewer.
-  document.querySelectorAll("a[data-read]").forEach(function (a) {
-    a.addEventListener("click", function (e) {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      try { f.contentWindow.location.hash = "t=" + encodeURIComponent("read:" + a.dataset.read); }
-      catch (err) { f.src = "playground.html?embed#t=" + encodeURIComponent("read:" + a.dataset.read); }
-      p.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  });
-})();
 document.getElementById("theme").onclick = function () {
   var r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   r.dataset.theme = dark ? "light" : "dark";
   try { localStorage.setItem("ramify-viewer-theme", r.dataset.theme); } catch (e) {}
 };
-// The embedded playground's own toggle: follow it.
-addEventListener("storage", function (e) {
-  if (e.key !== "ramify-viewer-theme") return;
-  if (e.newValue) document.documentElement.dataset.theme = e.newValue;
-  else delete document.documentElement.dataset.theme;
-});
 </script>
 </body>
 </html>
@@ -591,14 +564,8 @@ async function replaySolution(lib, bake, source) {
  proof body, indentation, bullets and all, under the page's header line,
  replayed through the baked table alone. Null when it closes, else why. */
 async function replaySolutionText(lib, bake, source) {
-  const at = source.indexOf(":= by");
-  const body = source
-    .slice(at + 5)
-    .split("\n")
-    .slice(1)
-    .filter((l) => !/^\s*$/.test(l));
   const header = `theorem ${bake.theorem} : ${bake.statement} := by`;
-  const doc = [header, ...body].join("\n");
+  const doc = lib.startDoc(header, source, "solved");
   const t = lib.loadTable(lib.checkBake(bake));
   const answer = lib.makeAnswer([lib.bakedEngine(t)]);
   const run = await lib.replayText(t, answer, doc, new Map());
@@ -770,6 +737,7 @@ export async function publish(o) {
     if (pendingGroup) entry.group = pendingGroup;
     pendingGroup = null;
     entry.featured = featuredProof(payload, o.featured.get(file), display);
+    if (o.titles.get(file)) entry.title = o.titles.get(file);
     entries.push(entry);
   }
   const hero = entries.find((e) => e.name === o.hero) ?? entries[0];
@@ -783,7 +751,7 @@ export async function publish(o) {
     const read = entries.map((e) => {
       g = e.group ?? g;
       const doc = fileDoc(e.payload.source);
-      const title = (doc ? doc.title : e.payload.file).replace(/[`*]/g, "");
+      const title = (e.title ?? (doc ? doc.title : e.payload.file)).replace(/[`*]/g, "");
       return { name: e.name, proof: e.featured, title, ...(g ? { group: g } : {}) };
     });
     fs.writeFileSync(
