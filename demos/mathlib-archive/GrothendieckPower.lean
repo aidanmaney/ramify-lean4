@@ -17,6 +17,8 @@ public import Mathlib.Tactic.NormNum.BigOperators
 
 set_option doc.verso true
 set_option doc.verso.suggestions false
+-- Added for Ramify: Mathlib builds its own files with this option.
+set_option maxSynthPendingDepth 3
 
 /-!
 # A finite free group scheme of rank four that is not killed by four

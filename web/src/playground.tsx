@@ -444,6 +444,8 @@ interface ReadEntry {
   proof: string;
   title: string;
   group?: string;
+  /** Published without a card: not offered, though its link still opens. */
+  unlisted?: boolean;
 }
 const READ_PREFIX = "read:";
 const viewerHref = (r: ReadEntry, embed: boolean) =>
@@ -1378,7 +1380,7 @@ export default function Playground() {
               opts
             );
           })}
-          {grouped(reads).map((g, i) => (
+          {grouped(reads.filter((r) => !r.unlisted || r === read)).map((g, i) => (
             <optgroup key={`r${i}`} label={!g.group ? "Proofs to read" : /to read$/i.test(g.group) ? g.group : `${g.group} — to read`}>
               {g.items.map((r) => (
                 <option key={r.name} value={READ_PREFIX + r.name}>
