@@ -18,6 +18,7 @@ Limits.lean                               convergesTo_unique      # ε–N: sums
 Groups.lean                               mul_comm_of_sq_eq_one   # calc chains from the group axioms
 SchroederBernstein.lean                   sb_injective = Schröder–Bernstein, from the ground up
 recent/Hajos.lean                         HajosProof.not_colorable_seven = Hajós' conjecture is false
+recent/TwoErrorRank.lean                  Spread.ATG.det_divisible = A rank bound from arithmetic tensor geometry
 
 ## From Mathlib
 mathlib-archive/Konigsberg.lean           not_even_degree_iff = The bridges of Königsberg
