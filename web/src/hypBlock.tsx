@@ -8,6 +8,7 @@ import {
   hypLineOffset,
   HYP_ARROW_GAP,
   HYP_FROM_PX,
+  HYP_FROM_LIFT,
   hypArrowText,
   HYP_SEP_H,
   getCodeFontFamily,
@@ -186,6 +187,10 @@ export function HypBlock({
                   color: HYP_UNUSED_FILL,
                   fontStyle: "italic",
                   fontSize: HYP_FROM_PX,
+                  // Smaller type on the line's baseline looks low, so it is
+                  // lifted by paint; the line and the box keep their size.
+                  position: "relative",
+                  top: -HYP_FROM_LIFT,
                 }}
               >
                 {hypArrowText(line.arrow)}

@@ -139,6 +139,7 @@ export const HYP_MARK_W = 11;
  paints it. */
 export const HYP_ARROW_GAP = 10;
 export const HYP_FROM_PX = 10;
+export const HYP_FROM_LIFT = 1;
 export const hypArrowText = (word: string): string => `from ${word}`;
 
 /** A context line's ink width from the block's text column: indent, text,
