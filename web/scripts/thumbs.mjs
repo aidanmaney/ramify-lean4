@@ -11,7 +11,7 @@
 //                                      than WIDE_MAX), cropped to its ink, at most
 //                                      CARD_W pixels wide (2× a card)
 //   <site>/thumbs/playground-<theme>.webp  the playground page on its first theorem,
-//                                      `Cantor`, its proof nearly done (when
+//                                      `OddSquares` since 2026-12-23, its proof finished (when
 //                                      publish wrote one)
 //   <site>/thumbs/hero-<theme>.webp    the hero: demos/hero-<theme>.png where it
 //                                      exists (a VS Code screenshot — the
