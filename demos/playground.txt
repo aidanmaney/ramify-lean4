@@ -3,16 +3,16 @@
 # Each file is core Lean (no imports) with ONE theorem and a worked solution;
 # `-- @try <tactic>` lines add candidates (routes and mistakes), `-- @depth N`
 # moves the cap (default 4; `intro` steps are free). See lean/PlaygroundBake.lean.
-# The FIRST theorem is the one the page (and the landing page's hero) opens on;
+# The FIRST theorem is the one the page (and the landing page's hero) opens on
+# (the odd numbers since 2026-12-23: a known result a newcomer can change
+# and still finish);
 # `## Heading` starts a group in the page's picker.
-playground/Cantor.lean
-playground/ReadingTour.lean
-playground/Irrationality.lean
+playground/OddSquares.lean
 
 ## Warm-ups
+playground/AndSwap.lean
 playground/ZeroAdd.lean
 playground/Double.lean
-playground/AndSwap.lean
 playground/OrSwap.lean
 playground/ZeroOrPos.lean
 playground/SquareParity.lean
@@ -22,3 +22,8 @@ playground/NoLargest.lean
 playground/RewriteChain.lean
 playground/Absurd.lean
 playground/NoSqrtTwo.lean
+
+## From the gallery
+playground/Cantor.lean
+playground/ReadingTour.lean
+playground/Irrationality.lean

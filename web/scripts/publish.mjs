@@ -357,16 +357,19 @@ function indexPage(entries, hero, pg = null) {
   // second and goes to the release; the published proofs last, each card
   // opening the viewer.
   const vscode = `<a class="hero" href="${RELEASE_URL}">${pic("hero", `${hero.featured} as a Ramify tree in VS Code`)}<span class="open">Install for VS Code</span></a>`;
+  // THE PLAYGROUND IS THE ONE OFFER (owner, 2026-12-23: "only let the
+  // playground be the main offer on the website"): VS Code stays a link in
+  // the header and the footer, and its picture is drawn only on a site with
+  // no playground.
   const top = pg
-    ? `<a class="hero" href="playground.html">${pic("playground", "The playground: a finished proof and its tree")}<span class="open">Open the playground</span></a>
-${vscode}`
+    ? `<a class="hero" href="playground.html">${pic("playground", "The playground: a finished proof and its tree")}<span class="open">Open the playground</span></a>`
     : vscode;
   // THE GALLERY IS SHORT AND ALL SHOWN (owner, 2026-12-22: "less is more …
   // I'd rather cut proofs than show off un-elucidating stuff"), best known and
   // most accessible first. What was cut is `@unlisted` in the list.
   const body = `<div class="gallery">
 ${groups
-  .map((g) => `${g.head ? `<h2>${inlineMd(g.head)}</h2>\n` : ""}<div class="grid${pg ? " small" : ""}">\n${g.items.map(card).join("\n")}\n</div>`)
+  .map((g, i) => `${g.head || (i === 0 && pg) ? `<h2>${inlineMd(g.head ?? "Read a proof")}</h2>\n` : ""}<div class="grid${pg ? " small" : ""}">\n${g.items.map(card).join("\n")}\n</div>`)
   .join("\n")}
 </div>`;
   return `<!doctype html>
@@ -407,6 +410,7 @@ h1 { font-size: clamp(44px, 8vw, 76px); line-height: 1.1; font-weight: 300; colo
 .hero .open { display: inline-block; margin-top: 14px; font-size: 20px; }
 .hero + .hero { margin-top: 88px; }
 .hero + .gallery { margin-top: 96px; }
+.hero + .gallery > h2:first-child { margin-top: 0; }
 h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 300; color: var(--title); text-align: center; margin: 88px 0 28px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 36px 28px; }
 .grid.small { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
@@ -444,7 +448,7 @@ footer a { color: inherit; }
 ${top}
 ${body}
 </main>
-<footer><a href="${INSTALL_URL}">Install guide</a> · <a href="${REPO_URL}">Source</a></footer>
+<footer><a href="${RELEASE_URL}">Install for VS Code</a> · <a href="${INSTALL_URL}">Install guide</a> · <a href="${REPO_URL}">Source</a></footer>
 <script>
 document.getElementById("theme").onclick = function () {
   var r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
